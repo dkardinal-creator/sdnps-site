@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Login - St. Dominic's</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    form { display: grid; gap: 12px; max-width: 360px; }
+    label { font-size: 0.9em; }
+    input { padding: 10px; font-size: 1em; border: 1px solid #b8dff2; border-radius: 6px; }
+    button { padding: 12px; background: #c9a227; color: #0f1b3d; border: none; border-radius: 6px; font-weight: bold; font-size: 1em; }
+    #message { color: #9b1c1c; min-height: 1.4em; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>St. Dominic's Nursery and Primary School</h1>
+  </header>
+
+  <main>
+    <h2>Staff Login</h2>
+    <p>For administrators and teachers only.</p>
+
+    <form id="login-form">
+      <label>Email
+        <input type="email" id="email" required autocomplete="username">
+      </label>
+      <label>Password
+        <input type="password" id="password" required autocomplete="current-password">
+      </label>
+      <button type="submit">Sign In</button>
+      <p id="message"></p>
+    </form>
+  </main>
+
+  <footer>
+    <p>&copy; 2027 St. Dominic's Nursery and Primary School Shachi</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://tybtjdvdxguwpspowuqg.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_ZQxjJOyRzeNrUGw6qiv6qw_jTDi3cda";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("message");
+      msg.textContent = "Signing in...";
+
+      const { data, error } = await db.auth.signInWithPassword({
+        email: document.getElementById("email").value.trim(),
+        password: document.getElementById("password").value
+      });
+
+      if (error) {
+        msg.textContent = "Email or password is not correct.";
+        return;
+      }
+
+      const { data: profile } = await db
+        .from("profiles")
+        .select("role")
+        .eq("id", data.user.id)
+        .single();
+
+      if (!profile) {
+        msg.textContent = "This account is not set up for staff access.";
+        await db.auth.signOut();
+        return;
+      }
+
+      msg.textContent = "Signed in as " + profile.role + ". Next screen coming soon.";
+    });
+  </script>
+</body>
+</html>
