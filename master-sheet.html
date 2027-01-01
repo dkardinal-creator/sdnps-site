@@ -129,8 +129,8 @@
       const posMap = new Map((positions || []).map(p => [p.student_id + "-" + p.subject_id, p.subject_position]));
       const v = x => (x === null || x === undefined ? "" : x);
 
-      head1.innerHTML = `<tr><th class="name" rowspan="2">Name</th>` +
-        subjects.map(s => `<th class="subj" colspan="5">${s.name}</th>`).join("") + `</tr><tr>` +
+      head1.innerHTML = `<tr><th class="name">Name</th>` +
+        subjects.map(s => `<th class="subj" colspan="5">${s.name}</th>`).join("") + `</tr><tr><th class="name"></th>` +
         subjects.map(() => `<th>1st /20</th><th>2nd /20</th><th>Exam /60</th><th>Total /100</th><th>P</th>`).join("") + `</tr>`;
 
       tbody.innerHTML = (students || []).map(st => {
