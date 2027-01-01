@@ -19,15 +19,17 @@
     button.go{background:#c9a227;color:#0f1b3d;border:none;font-weight:bold;cursor:pointer}
     .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:12px}
     table{border-collapse:collapse;font-size:.8em;white-space:nowrap}
-    th,td{border:1px solid #b8dff2;padding:4px 6px;text-align:center}
+    th,td{border:1px solid #b8dff2;padding:3px;text-align:center}
     th{background:#0f1b3d;color:#fff}
     th.subj{background:#1d6a9e}
-    td.name{text-align:left;position:sticky;left:0;background:#fff;font-weight:bold;min-width:160px}
+    td.name{text-align:left;position:sticky;left:0;background:#fff;font-weight:bold;min-width:160px;padding:4px 6px}
     th.name{position:sticky;left:0;z-index:1}
-    td.tot{font-weight:bold}
-    td.pos{color:#1d6a9e;font-weight:bold}
+    td input{width:52px;padding:4px;font-size:1em;text-align:center}
+    td.tot{font-weight:bold;padding:4px 6px}
+    td.pos{color:#1d6a9e;font-weight:bold;padding:4px 6px}
+    button.save{margin-top:14px;padding:12px 20px;background:#c9a227;color:#0f1b3d;border:none;border-radius:6px;font-weight:bold;font-size:1em;cursor:pointer;width:auto}
     #status{margin-top:12px;min-height:1.4em}
-    .err{color:#9b1c1c}
+    .ok{color:#1d6a9e}.err{color:#9b1c1c}
   </style>
 </head>
 <body>
@@ -62,6 +64,7 @@
         <tbody></tbody>
       </table>
     </div>
+    <button class="save" id="save-btn" hidden>Save Scores</button>
     <p id="status"></p>
   </main>
 
@@ -76,6 +79,7 @@
     const head1 = document.getElementById("head-1");
     const head2 = document.getElementById("head-2");
     const tbody = sheet.querySelector("tbody");
+    const saveBtn = document.getElementById("save-btn");
 
     function say(text, cls) { statusEl.textContent = text; statusEl.className = cls || ""; }
 
@@ -96,7 +100,7 @@
       classSelect.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
     }
 
-    document.getElementById("load-btn").addEventListener("click", async () => {
+    async function showSheet() {
       say("Loading master sheet...");
       const classId = Number(classSelect.value);
       const term = termSelect.value;
@@ -125,7 +129,6 @@
 
       const scoreMap = new Map((scores || []).map(s => [s.student_id + "-" + s.subject_id, s]));
       const posMap = new Map((positions || []).map(p => [p.student_id + "-" + p.subject_id, p.subject_position]));
-
       const v = x => (x === null || x === undefined ? "" : x);
 
       head1.innerHTML = `<tr><th class="name" rowspan="2">Name</th>` +
@@ -137,14 +140,52 @@
         const cells = subjects.map(sub => {
           const key = st.id + "-" + sub.id;
           const sc = scoreMap.get(key) || {};
-          return `<td>${v(sc.first_assessment)}</td><td>${v(sc.second_assessment)}</td><td>${v(sc.examination)}</td>` +
+          return `<td><input type="number" min="0" max="20" step="0.5" class="f" data-key="${key}" value="${v(sc.first_assessment)}"></td>` +
+                 `<td><input type="number" min="0" max="20" step="0.5" class="s" data-key="${key}" value="${v(sc.second_assessment)}"></td>` +
+                 `<td><input type="number" min="0" max="60" step="0.5" class="e" data-key="${key}" value="${v(sc.examination)}"></td>` +
                  `<td class="tot">${v(sc.total)}</td><td class="pos">${v(posMap.get(key))}</td>`;
         }).join("");
-        return `<tr><td class="name">${st.full_name}</td>${cells}</tr>`;
+        return `<tr data-student="${st.id}" data-subject-ids="${subjects.map(s => s.id).join(",")}"><td class="name">${st.full_name}</td>${cells}</tr>`;
       }).join("");
 
       sheet.hidden = !students || students.length === 0;
+      saveBtn.hidden = sheet.hidden;
       say(students && students.length ? "" : "No students in this class yet.");
+    }
+
+    document.getElementById("load-btn").addEventListener("click", showSheet);
+
+    saveBtn.addEventListener("click", async () => {
+      say("Saving...");
+      const term = termSelect.value;
+      const session = sessionInput.value.trim();
+      let saved = 0;
+
+      for (const row of tbody.querySelectorAll("tr")) {
+        const studentId = Number(row.dataset.student);
+        const subjectIds = row.dataset.subjectIds.split(",").filter(Boolean).map(Number);
+        for (const subjectId of subjectIds) {
+          const key = studentId + "-" + subjectId;
+          const f = row.querySelector(`.f[data-key="${key}"]`).value;
+          const s = row.querySelector(`.s[data-key="${key}"]`).value;
+          const e = row.querySelector(`.e[data-key="${key}"]`).value;
+          if (f === "" && s === "" && e === "") continue;
+          const { error } = await db.rpc("save_score", {
+            p_student: studentId,
+            p_subject: subjectId,
+            p_term: term,
+            p_session: session,
+            p_first: Number(f || 0),
+            p_second: Number(s || 0),
+            p_exam: Number(e || 0)
+          });
+          if (error) { say("A score could not be saved: " + error.message, "err"); return; }
+          saved++;
+        }
+      }
+      say(`Saved ${saved} score(s). Reloading...`, "ok");
+      await showSheet();
+      say(`Saved ${saved} score(s).`, "ok");
     });
 
     document.getElementById("signout").addEventListener("click", async () => {
