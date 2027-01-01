@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Card - St. Dominic's</title>
+  <style>
+    body{margin:0;font-family:Georgia,serif;background:#eef7fc;color:#1a2b3c;line-height:1.4}
+    header.top{background:#0f1b3d;color:#fff;padding:14px 20px;border-bottom:3px solid #c9a227;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+    header.top h1{margin:0;font-size:1em;font-weight:normal}
+    header.top a{color:#ffd166;text-decoration:none;margin-right:12px}
+    #signout{background:transparent;color:#fff;border:1px solid #c9a227;border-radius:6px;padding:6px 12px;cursor:pointer}
+    .controls{max-width:820px;margin:16px auto 0;padding:14px;background:#fff;border:1px solid #b8dff2;border-radius:12px;display:grid;gap:10px;grid-template-columns:1fr}
+    @media(min-width:600px){.controls{grid-template-columns:1fr 1fr 1fr 1fr 1fr}}
+    label{font-size:.85em;display:grid;gap:4px}
+    select,input,button{padding:8px;font-size:.95em;border:1px solid #b8dff2;border-radius:6px;width:100%;box-sizing:border-box}
+    button.go{background:#c9a227;color:#0f1b3d;border:none;font-weight:bold;cursor:pointer}
+    .card{max-width:820px;margin:16px auto;padding:24px;background:#fff;border:2px solid #0f1b3d;box-sizing:border-box}
+    .school{text-align:center;border-bottom:2px solid #c9a227;padding-bottom:10px;margin-bottom:12px}
+    .school h2{margin:0;color:#0f1b3d;font-size:1.3em;font-weight:bold}
+    .school p{margin:2px 0;font-size:.9em}
+    .info{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:.9em;margin-bottom:12px}
+    table{width:100%;border-collapse:collapse;font-size:.88em}
+    th,td{border:1px solid #0f1b3d;padding:5px;text-align:center}
+    th{background:#0f1b3d;color:#fff}
+    td.sub{text-align:left}
+    tr.totals td{font-weight:bold;background:#eef7fc}
+    .bottom{margin-top:14px;font-size:.9em;display:grid;gap:6px}
+    .remark{border:1px solid #b8dff2;padding:8px;min-height:2.4em}
+    .sig{display:flex;justify-content:space-between;margin-top:26px;font-size:.85em}
+    #status{max-width:820px;margin:12px auto;padding:0 14px;min-height:1.4em}
+    .err{color:#9b1c1c}
+    .print-btn{margin:0 auto 14px;display:block;padding:10px 18px;background:#1d6a9e;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer}
+    @media print{
+      header.top,.controls,#status,.print-btn{display:none!important}
+      body{background:#fff}
+      .card{border:1px solid #000;margin:0;max-width:100%}
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <h1>St. Dominic's: Report Cards</h1>
+    <div>
+      <a href="master-sheet.html">Master Sheet</a>
+      <button id="signout">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="controls">
+    <label>Class <select id="class-select"></select></label>
+    <label>Student <select id="student-select"></select></label>
+    <label>Term
+      <select id="term-select">
+        <option>First Term</option>
+        <option>Second Term</option>
+        <option>Third Term</option>
+      </select>
+    </label>
+    <label>Session <input id="session-input" value="2026/2027"></label>
+    <label>&nbsp;<button class="go" id="show-btn">Show Report</button></label>
+  </div>
+
+  <p id="status"></p>
+
+  <div class="card" id="card" hidden>
+    <div class="school">
+      <h2>ST. DOMINIC'S NURSERY AND PRIMARY SCHOOL</h2>
+      <p>Shachi, Terwase Agbadu, Makurdi</p>
+      <p><strong id="r-term"></strong> REPORT CARD &nbsp;|&nbsp; Session <span id="r-session"></span></p>
+    </div>
+
+    <div class="info">
+      <div><strong>Name:</strong> <span id="r-name"></span></div>
+      <div><strong>Admission No:</strong> <span id="r-adm"></span></div>
+      <div><strong>Class:</strong> <span id="r-class"></span></div>
+      <div><strong>Class Position:</strong> <span id="r-pos"></span></div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Subject</th>
+          <th>1st /20</th>
+          <th>2nd /20</th>
+          <th>Exam /60</th>
+          <th>Total /100</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody id="r-rows"></tbody>
+      <tfoot>
+        <tr class="totals">
+          <td class="sub">Grand Total</td>
+          <td colspan="4" id="r-grand"></td>
+          <td></td>
+        </tr>
+        <tr class="totals">
+          <td class="sub">Average</td>
+          <td colspan="4" id="r-avg"></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="bottom">
+      <div><strong>Overall Remark:</strong><div class="remark" id="r-remark"></div></div>
+    </div>
+
+    <div class="sig">
+      <span>Class Teacher: ____________________</span>
+      <span>Head Teacher: ____________________</span>
+    </div>
+  </div>
+
+  <button class="print-btn" id="print-btn" hidden>Print / Save as PDF</button>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const db = supabase.createClient("https://tybtjdvdxguwpspowuqg.supabase.co", "sb_publishable_ZQxjJOyRzeNrUGw6qiv6qw_jTDi3cda");
+    const statusEl = document.getElementById("status");
+    const classSelect = document.getElementById("class-select");
+    const studentSelect = document.getElementById("student-select");
+    const termSelect = document.getElementById("term-select");
+    const sessionInput = document.getElementById("session-input");
+    const card = document.getElementById("card");
+    const printBtn = document.getElementById("print-btn");
+
+    function say(text, cls) { statusEl.textContent = text; statusEl.className = cls || ""; }
+    const v = x => (x === null || x === undefined ? "" : x);
+
+    async function requireAdmin() {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) { location.href = "staff-login.html"; return false; }
+      const { data: profile } = await db.from("profiles").select("role").eq("id", session.user.id).single();
+      if (!profile || profile.role !== "admin") {
+        say("Only the administrator can view report cards.", "err");
+        document.getElementById("show-btn").disabled = true;
+        return false;
+      }
+      return true;
+    }
+
+    async function loadClasses() {
+      const { data: classes } = await db.from("classes").select("id, name").order("id");
+      classSelect.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      await loadStudents();
+    }
+
+    async function loadStudents() {
+      const { data: students } = await db.from("students")
+        .select("id, full_name").eq("class_id", Number(classSelect.value)).order("full_name");
+      studentSelect.innerHTML = (students || []).map(s => `<option value="${s.id}">${s.full_name}</option>`).join("");
+    }
+
+    classSelect.addEventListener("change", loadStudents);
+
+    document.getElementById("show-btn").addEventListener("click", async () => {
+      const studentId = Number(studentSelect.value);
+      const classId = Number(classSelect.value);
+      const term = termSelect.value;
+      const session = sessionInput.value.trim();
+      if (!studentId) { say("Pick a student first.", "err"); return; }
+      say("Loading report...");
+
+      const { data: student } = await db.from("students")
+        .select("full_name, admission_number").eq("id", studentId).single();
+
+      const { data: scores, error } = await db.from("scores")
+        .select("id, subject_id, first_assessment, second_assessment, examination, total, subjects(name)")
+        .eq("student_id", studentId).eq("term", term).eq("session", session);
+      if (error) { say("Could not load scores: " + error.message, "err"); return; }
+
+      const { data: positions } = await db.from("subject_positions")
+        .select("score_id, subject_position")
+        .eq("student_id", studentId).eq("term", term).eq("session", session);
+      const posMap = new Map((positions || []).map(p => [p.score_id, p.subject_position]));
+
+      const { data: summary } = await db.from("student_results_summary")
+        .select("class_position, remark").eq("student_id", studentId).maybeSingle();
+
+      scores.sort((a, b) => a.subjects.name.localeCompare(b.subjects.name));
+      const classText = classSelect.options[classSelect.selectedIndex].text;
+
+      document.getElementById("r-term").textContent = term.toUpperCase();
+      document.getElementById("r-session").textContent = session;
+      document.getElementById("r-name").textContent = student.full_name;
+      document.getElementById("r-adm").textContent = student.admission_number;
+      document.getElementById("r-class").textContent = classText;
+      document.getElementById("r-pos").textContent = v(summary && summary.class_position);
+      document.getElementById("r-remark").textContent = v(summary && summary.remark);
+
+      document.getElementById("r-rows").innerHTML = scores.map(sc => `
+        <tr>
+          <td class="sub">${sc.subjects.name}</td>
+          <td>${v(sc.first_assessment)}</td>
+          <td>${v(sc.second_assessment)}</td>
+          <td>${v(sc.examination)}</td>
+          <td><strong>${v(sc.total)}</strong></td>
+          <td>${v(posMap.get(sc.id))}</td>
+        </tr>`).join("");
+
+      const grand = scores.reduce((sum, sc) => sum + Number(sc.total || 0), 0);
+      const avg = scores.length ? (grand / scores.length).toFixed(1) : "";
+      document.getElementById("r-grand").textContent = scores.length ? grand : "";
+      document.getElementById("r-avg").textContent = avg;
+
+      card.hidden = false;
+      printBtn.hidden = false;
+      say(scores.length ? "" : "No scores found for this student, term and session.");
+    });
+
+    printBtn.addEventListener("click", () => window.print());
+
+    document.getElementById("signout").addEventListener("click", async () => {
+      await db.auth.signOut();
+      location.href = "staff-login.html";
+    });
+
+    (async () => {
+      if (await requireAdmin()) await loadClasses();
+    })();
+  </script>
+</body>
+</html>
