@@ -203,6 +203,24 @@
     const AFF = ["Punctuality", "Neatness", "Politeness", "Honesty", "Co-operation with others", "Leadership", "Relationship with other pupils", "Relationship with Staff", "Reliability", "Attitude to school work", "Attentiveness", "Perseverance", "Self Control"];
     const TERMS = ["First Term", "Second Term", "Third Term"];
 
+    function autoFormComment(pos, n, first) {
+      if (!pos || !n) return first + " has worked hard this term. Keep it up and continue to aim high in every subject.";
+      const ratio = pos / n;
+      if (pos === 1) return "Outstanding performance, " + first + "! You came first in the class this term. Keep up this excellent work and continue to inspire your classmates.";
+      if (pos <= 3) return "Excellent result, " + first + "! You are among the top three in the class. Well done, and keep pushing for excellence.";
+      if (ratio <= 0.25) return "Very good performance, " + first + ". You are in the top quarter of the class. Keep it up and aim even higher next term.";
+      if (ratio <= 0.5) return "Good effort this term, " + first + ". You are doing well and can move higher with steady practice.";
+      if (ratio <= 0.75) return "A fair effort, " + first + ". Work harder in all subjects and do not hesitate to ask for help where you need it.";
+      return first + ", you need to put in more effort next term. With more focus and daily practice, there is plenty of room to improve.";
+    }
+
+    function autoPrincipalComment(avg) {
+      if (avg >= 70) return "An excellent term. Your hard work is commendable, and the school is proud of you. Keep striving for greater heights.";
+      if (avg >= 50) return "A commendable effort this term. Keep working steadily and aim higher next term.";
+      if (avg > 0) return "This term needs more effort. Work harder next term, and your teachers are ready to support you.";
+      return "";
+    }
+
     function say(text, cls) { statusEl.textContent = text; statusEl.className = cls || ""; }
     const v = x => (x === null || x === undefined ? "" : x);
     const num = x => (x === "" || x === null || x === undefined ? null : Number(x));
@@ -350,10 +368,15 @@
       document.getElementById("r-aff").innerHTML = `<tr><th>Trait</th><th>Rating</th></tr>` +
         AFF.map(t => `<tr><td class="sub">${t}</td><td>${v(traitMap.get(t))}</td></tr>`).join("");
 
+      const firstName = student.full_name.split(" ")[0];
+      const formText = (summary && summary.form_master_comment) || autoFormComment(summary && summary.class_position, learners, firstName);
+      const principalText = (summary && summary.principal_comment) || autoPrincipalComment(Number(termAvg));
+      if (!(summary && summary.form_master_comment)) document.getElementById("c-form").value = formText;
+      if (!(summary && summary.principal_comment)) document.getElementById("c-principal").value = principalText;
+      document.getElementById("r-form").textContent = formText;
+      document.getElementById("r-principal").textContent = principalText;
       document.getElementById("r-honours").textContent = v(summary && summary.honours);
       document.getElementById("r-cocurricular").textContent = v(summary && summary.co_curricular);
-      document.getElementById("r-form").textContent = v(summary && summary.form_master_comment);
-      document.getElementById("r-principal").textContent = v(summary && summary.principal_comment);
       document.getElementById("r-termends").textContent = v(summary && summary.term_ends);
       document.getElementById("r-nextterm").textContent = v(summary && summary.next_term_begins);
       document.getElementById("r-fees").textContent = v(summary && summary.next_term_fees);
