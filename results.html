@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Results - St. Dominic's</title>
+  <style>
+    body{margin:0;font-family:Georgia,serif;background:#eef7fc;color:#1a2b3c;line-height:1.5}
+    header{background:#0f1b3d;color:#fff;padding:16px 20px;border-bottom:3px solid #c9a227;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+    header h1{margin:0;font-size:1em;font-weight:normal}
+    header a{color:#ffd166;text-decoration:none;margin-right:12px}
+    #signout{background:transparent;color:#fff;border:1px solid #c9a227;border-radius:6px;padding:6px 12px;cursor:pointer}
+    main{max-width:1000px;margin:24px auto;padding:24px;background:#fff;border:1px solid #b8dff2;border-radius:12px;box-shadow:0 10px 30px rgba(15,27,61,.12);overflow-x:auto}
+    h2{color:#1d6a9e;font-weight:normal;border-bottom:1px solid #c9a227;padding-bottom:8px;margin-top:0}
+    .filters{display:grid;gap:10px;grid-template-columns:1fr;margin-bottom:12px}
+    @media(min-width:600px){.filters{grid-template-columns:1fr 1fr 1fr 1fr}}
+    label{font-size:.9em;display:grid;gap:4px}
+    select,input{padding:8px;font-size:.95em;border:1px solid #b8dff2;border-radius:6px;width:100%;box-sizing:border-box}
+    table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.85em}
+    th,td{border:1px solid #b8dff2;padding:5px;text-align:left;vertical-align:middle}
+    th{background:#0f1b3d;color:#fff}
+    td input{width:64px}
+    td input.remark{width:160px}
+    button.save{margin-top:16px;padding:12px 20px;background:#c9a227;color:#0f1b3d;border:none;border-radius:6px;font-weight:bold;font-size:1em;cursor:pointer}
+    #status{margin-top:12px;min-height:1.4em}
+    .err{color:#9b1c1c}.ok{color:#1d6a9e}
+    h3{color:#0f1b3d;margin-top:28px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>St. Dominic's: Results</h1>
+    <div>
+      <a href="score-entry.html">Enter Scores</a>
+      <button id="signout">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+    <h2>Class Results</h2>
+
+    <div class="filters">
+      <label>Class <select id="class-select"></select></label>
+      <label>Term
+        <select id="term-select">
+          <option>First Term</option>
+          <option>Second Term</option>
+          <option>Third Term</option>
+        </select>
+      </label>
+      <label>Session <input id="session-input" value="2026/2027"></label>
+      <label>&nbsp;<button class="save" id="load-btn" style="margin-top:0">Load Results</button></label>
+    </div>
+
+    <table id="results-table" hidden>
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Subject</th>
+          <th>1st /20</th>
+          <th>2nd /20</th>
+          <th>Exam /60</th>
+          <th>Total /100</th>
+          <th>Subject Pos.</th>
+          <th>Cumulative /300</th>
+          <th>Subject Remark</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <h3 id="summary-title" hidden>Class Position and Overall Remark</h3>
+    <table id="summary-table" hidden>
+      <thead>
+        <tr><th>Student</th><th>Class Position</th><th>Overall Remark</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <button class="save" id="save-btn" hidden>Save Changes</button>
+    <p id="status"></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const db = supabase.createClient("https://tybtjdvdxguwpspowuqg.supabase.co", "sb_publishable_ZQxjJOyRzeNrUGw6qiv6qw_jTDi3cda");
+    const statusEl = document.getElementById("status");
+    const classSelect = document.getElementById("class-select");
+    const termSelect = document.getElementById("term-select");
+    const sessionInput = document.getElementById("session-input");
+    const resultsTable = document.getElementById("results-table");
+    const resultsBody = resultsTable.querySelector("tbody");
+    const summaryTable = document.getElementById("summary-table");
+    const summaryBody = summaryTable.querySelector("tbody");
+    const saveBtn = document.getElementById("save-btn");
+
+    function say(text, cls) { statusEl.textContent = text; statusEl.className = cls || ""; }
+
+    async function requireAdmin() {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) { location.href = "staff-login.html"; return false; }
+      const { data: profile } = await db.from("profiles").select("role").eq("id", session.user.id).single();
+      if (!profile || profile.role !== "admin") {
+        say("Only the administrator can view results.", "err");
+        resultsTable.hidden = true;
+        document.getElementById("load-btn").disabled = true;
+        return false;
+      }
+      return true;
+    }
+
+    async function loadClasses() {
+      const { data: classes } = await db.from("classes").select("id, name").order("id");
+      classSelect.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+    }
+
+    document.getElementById("load-btn").addEventListener("click", async () => {
+      say("Loading results...");
+      const classId = Number(classSelect.value);
+      const term = termSelect.value;
+      const session = sessionInput.value.trim();
+
+      const { data: scores, error } = await db.from("scores")
+        .select("id, term, session, first_assessment, second_assessment, examination, total, cumulative_score, remark, student_id, subject_id, students!inner(id, full_name, admission_number, class_id), subjects(name)")
+        .eq("students.class_id", classId)
+        .eq("term", term)
+        .eq("session", session);
+      if (error) { say("Could not load results: " + error.message, "err"); return; }
+
+      const { data: positions } = await db.from("subject_positions")
+        .select("score_id, subject_position")
+        .eq("class_id", classId).eq("term", term).eq("session", session);
+      const posMap = new Map((positions || []).map(p => [p.score_id, p.subject_position]));
+
+      const { data: summaries } = await db.from("student_results_summary")
+        .select("student_id, class_position, remark");
+      const sumMap = new Map((summaries || []).map(s => [s.student_id, s]));
+
+      scores.sort((a, b) => a.students.full_name.localeCompare(b.students.full_name) || a.subjects.name.localeCompare(b.subjects.name));
+
+      resultsBody.innerHTML = scores.map(sc => `
+        <tr data-score="${sc.id}">
+          <td>${sc.students.full_name}<br><small>${sc.students.admission_number}</small></td>
+          <td>${sc.subjects.name}</td>
+          <td>${sc.first_assessment ?? ""}</td>
+          <td>${sc.second_assessment ?? ""}</td>
+          <td>${sc.examination ?? ""}</td>
+          <td><strong>${sc.total ?? ""}</strong></td>
+          <td>${posMap.get(sc.id) ?? ""}</td>
+          <td><input type="number" min="0" max="300" step="0.5" class="cum" value="${sc.cumulative_score ?? ""}"></td>
+          <td><input type="text" class="remark" value="${sc.remark ?? ""}"></td>
+        </tr>`).join("");
+
+      const students = [...new Map(scores.map(sc => [sc.students.id, sc.students])).values()]
+        .sort((a, b) => a.full_name.localeCompare(b.full_name));
+      summaryBody.innerHTML = students.map(st => {
+        const s = sumMap.get(st.id) || {};
+        return `
+        <tr data-student="${st.id}">
+          <td>${st.full_name}</td>
+          <td><input type="number" min="1" step="1" class="pos" value="${s.class_position ?? ""}"></td>
+          <td><input type="text" class="overall" value="${s.remark ?? ""}"></td>
+        </tr>`;
+      }).join("");
+
+      resultsTable.hidden = scores.length === 0;
+      summaryTable.hidden = students.length === 0;
+      document.getElementById("summary-title").hidden = students.length === 0;
+      saveBtn.hidden = scores.length === 0;
+      say(scores.length ? "" : "No results found for this class, term and session.");
+    });
+
+    saveBtn.addEventListener("click", async () => {
+      say("Saving...");
+      for (const row of resultsBody.querySelectorAll("tr")) {
+        const cum = row.querySelector(".cum").value;
+        const remark = row.querySelector(".remark").value;
+        const { error } = await db.from("scores").update({
+          cumulative_score: cum === "" ? null : Number(cum),
+          remark: remark || null
+        }).eq("id", Number(row.dataset.score));
+        if (error) { say("A score could not be saved: " + error.message, "err"); return; }
+      }
+      for (const row of summaryBody.querySelectorAll("tr")) {
+        const pos = row.querySelector(".pos").value;
+        const overall = row.querySelector(".overall").value;
+        const { error } = await db.from("student_results_summary").upsert({
+          student_id: Number(row.dataset.student),
+          class_position: pos === "" ? null : Number(pos),
+          remark: overall || null
+        });
+        if (error) { say("A summary could not be saved: " + error.message, "err"); return; }
+      }
+      say("Changes saved.", "ok");
+    });
+
+    document.getElementById("signout").addEventListener("click", async () => {
+      await db.auth.signOut();
+      location.href = "staff-login.html";
+    });
+
+    (async () => {
+      if (await requireAdmin()) await loadClasses();
+    })();
+  </script>
+</body>
+</html>
