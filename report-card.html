@@ -40,6 +40,7 @@
     .title{text-align:center;font-weight:bold;text-decoration:underline;margin:4px 0 8px;font-size:13px}
     .topgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .sec{font-weight:bold;text-decoration:underline;margin:8px 0 4px;font-size:12px}
+    .traitgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
     .info div{margin:3px 0;font-size:12px}
     table.rc{width:100%;border-collapse:collapse;font-size:11px}
     table.rc th,table.rc td{border:1px solid #111;padding:2px 3px;text-align:center;vertical-align:middle}
@@ -194,11 +195,16 @@
       <tbody id="r-rows"></tbody>
     </table>
 
-    <div class="sec" style="margin-top:8px">3. PSYCHOMOTOR SKILLS</div>
-    <table class="rc" id="r-psy"></table>
-
-    <div class="sec">4. AFFECTIVE TRAIT</div>
-    <table class="rc" id="r-aff"></table>
+    <div class="traitgrid">
+      <div>
+        <div class="sec" style="margin-top:8px">3. PSYCHOMOTOR SKILLS</div>
+        <table class="rc" id="r-psy"></table>
+      </div>
+      <div>
+        <div class="sec" style="margin-top:8px">4. AFFECTIVE TRAIT</div>
+        <table class="rc" id="r-aff"></table>
+      </div>
+    </div>
 
     <div class="grading"><strong>GRADING:</strong> 5 - Excellent, 4 - Good, 3 - Fair, 2 - Poor, 1 - Very Poor</div>
 
