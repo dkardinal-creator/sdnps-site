@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Result PINs - St. Dominic's</title>
+  <style>
+    body{margin:0;font-family:Georgia,serif;background:#eef7fc;color:#1a2b3c;line-height:1.5}
+    header{background:#0f1b3d;color:#fff;padding:16px 20px;border-bottom:3px solid #c9a227;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+    header h1{margin:0;font-size:1em;font-weight:normal}
+    header a{color:#ffd166;text-decoration:none;margin-right:12px}
+    #signout{background:transparent;color:#fff;border:1px solid #c9a227;border-radius:6px;padding:6px 12px;cursor:pointer}
+    main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border:1px solid #b8dff2;border-radius:12px;box-shadow:0 10px 30px rgba(15,27,61,.12)}
+    h2{color:#1d6a9e;font-weight:normal;border-bottom:1px solid #c9a227;padding-bottom:8px;margin-top:0}
+    select{padding:8px;font-size:.95em;border:1px solid #b8dff2;border-radius:6px;min-width:220px}
+    table{width:100%;border-collapse:collapse;margin-top:16px;font-size:.92em}
+    th,td{border:1px solid #b8dff2;padding:6px;text-align:left}
+    th{background:#0f1b3d;color:#fff}
+    button{padding:7px 12px;background:#c9a227;color:#0f1b3d;border:none;border-radius:6px;font-weight:bold;cursor:pointer}
+    button:disabled{opacity:.5;cursor:wait}
+    .pin{font-family:monospace;font-size:1.4em;letter-spacing:.2em;background:#fff8e1;border:2px solid #c9a227;border-radius:8px;padding:10px 16px;display:inline-block}
+    .note{font-size:.9em;color:#4a5a6a}
+    #status{margin-top:12px;min-height:1.4em}
+    .err{color:#9b1c1c}.ok{color:#1d6a9e}
+  </style>
+</head>
+<body>
+<header>
+  <h1>St. Dominic's - Result PINs</h1>
+  <div>
+    <a href="score-entry.html">Scores</a>
+    <a href="report-card.html">Report Cards</a>
+    <button id="signout">Sign out</button>
+  </div>
+</header>
+
+<main>
+  <h2>Issue a PIN for a learner</h2>
+  <p class="note">Give the PIN to the parent when fees are paid. It is shown once. Issuing a new PIN cancels the old one. A PIN opens only this learner's result.</p>
+
+  <label>Class
+    <select id="class-select"></select>
+  </label>
+
+  <table hidden id="students-table">
+    <thead><tr><th>Admission No.</th><th>Name</th><th>PIN</th></tr></thead>
+    <tbody id="students-body"></tbody>
+  </table>
+
+  <p id="status"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const db = supabase.createClient("https://tybtjdvdxguwpspowuqg.supabase.co", "sb_publishable_ZQxjJOyRzeNrUGw6qiv6qw_jTDi3cda");
+  const statusEl = document.getElementById("status");
+  const classSelect = document.getElementById("class-select");
+  const tbody = document.getElementById("students-body");
+
+  function say(msg, cls) { statusEl.textContent = msg; statusEl.className = cls || ""; }
+
+  document.getElementById("signout").addEventListener("click", async () => {
+    await db.auth.signOut();
+    location.href = "staff-login.html";
+  });
+
+  async function loadStudents() {
+    tbody.textContent = "";
+    const classId = Number(classSelect.value);
+    const { data, error } = await db.from("students")
+      .select("id, full_name, admission_number").eq("class_id", classId)
+      .order("surname").order("first_name").order("other_name");
+    if (error) { say(error.message, "err"); return; }
+    document.getElementById("students-table").hidden = false;
+    for (const st of data) {
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td"); td1.textContent = st.admission_number;
+      const td2 = document.createElement("td"); td2.textContent = st.full_name;
+      const td3 = document.createElement("td");
+      const btn = document.createElement("button");
+      btn.textContent = "Issue PIN";
+      btn.addEventListener("click", async () => {
+        if (!confirm("Issue a new PIN for " + st.full_name + "? Any old PIN will stop working.")) return;
+        btn.disabled = true;
+        const { data: pin, error: pinErr } = await db.rpc("admin_issue_pin", { p_student: st.id });
+        btn.disabled = false;
+        if (pinErr) { say(pinErr.message, "err"); return; }
+        td3.textContent = "";
+        const box = document.createElement("span");
+        box.className = "pin";
+        box.textContent = pin;
+        td3.appendChild(box);
+        say("PIN issued for " + st.full_name + ". Give it to the parent now; it will not be shown again.", "ok");
+      });
+      td3.appendChild(btn);
+      tr.append(td1, td2, td3);
+      tbody.appendChild(tr);
+    }
+    say(data.length ? "" : "No learners in this class yet.", "");
+  }
+
+  classSelect.addEventListener("change", loadStudents);
+
+  (async () => {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) { location.href = "staff-login.html"; return; }
+    const { data: profile } = await db.from("profiles").select("role").eq("id", session.user.id).single();
+    if (!profile || profile.role !== "admin") {
+      say("Only the admin can issue result PINs.", "err");
+      return;
+    }
+    const { data: classes } = await db.from("classes").select("id, name").order("id");
+    for (const c of classes || []) {
+      const opt = document.createElement("option");
+      opt.value = c.id; opt.textContent = c.name;
+      classSelect.appendChild(opt);
+    }
+    if (classSelect.options.length) loadStudents();
+  })();
+</script>
+</body>
+</html>
