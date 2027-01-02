@@ -248,7 +248,7 @@
       document.getElementById("add-learner-link").href = "add-learner.html?class=" + classSelect.value;
       const { data } = await db.from("students")
         .select("id, full_name, surname, first_name, other_name, admission_number, state_of_origin, lga, sex, date_of_birth, house")
-        .eq("class_id", Number(classSelect.value)).order("surname").order("first_name").order("other_name");
+        .eq("class_id", Number(classSelect.value)).eq("archived", false).order("surname").order("first_name").order("other_name");
       learners = data || [];
       $("learners").innerHTML = learners.map(s =>
         `<button type="button" data-id="${s.id}">${s.full_name} (${s.admission_number})</button>`).join("") || "<span>No learners in this class.</span>";

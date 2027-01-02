@@ -65,7 +65,7 @@
     async function loadClassList() {
       const id = Number(classSelect.value);
       const { data } = await db.from("students").select("full_name, admission_number")
-        .eq("class_id", id).order("surname").order("first_name").order("other_name");
+        .eq("class_id", id).eq("archived", false).order("surname").order("first_name").order("other_name");
       document.getElementById("list-title").textContent = "Learners in " + classSelect.options[classSelect.selectedIndex].text + " (" + (data || []).length + ")";
       document.getElementById("list").innerHTML = (data || []).map(s => `<li>${s.full_name} (${s.admission_number})</li>`).join("") || "<li>No learners yet.</li>";
     }

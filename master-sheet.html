@@ -123,7 +123,7 @@
 
       const { data: students } = await db.from("students")
         .select("id, full_name, admission_number")
-        .eq("class_id", classId)
+        .eq("class_id", classId).eq("archived", false)
         .order("surname").order("first_name").order("other_name");
 
       const { data: scores, error } = await db.from("scores")

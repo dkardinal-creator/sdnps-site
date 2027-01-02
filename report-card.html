@@ -141,6 +141,7 @@
       <label>Co-curricular activities <input id="c-cocurricular"></label>
     </div>
     <button class="save" id="save-btn">Save Everything</button>
+    <button type="button" id="archive-btn" class="archive-btn">Archive or restore this learner</button>
   </section>
 
   <p id="status"></p>
@@ -355,7 +356,7 @@
 
     async function loadStudents() {
       const { data: students } = await db.from("students")
-        .select("id, full_name, admission_number").eq("class_id", Number(classSelect.value)).order("surname").order("first_name").order("other_name");
+        .select("id, full_name, admission_number").eq("class_id", Number(classSelect.value)).eq("archived", false).order("surname").order("first_name").order("other_name");
       studentSelect.innerHTML = (students || []).map(s => `<option value="${s.id}">${s.full_name} (${s.admission_number})</option>`).join("");
     }
     classSelect.addEventListener("change", loadStudents);
@@ -399,7 +400,7 @@
       const { data: classInfo } = await db.from("class_term_settings").select("*")
         .eq("class_id", classId).eq("term", term).eq("session", session).maybeSingle();
 
-      const { count: learners } = await db.from("students").select("id", { count: "exact", head: true }).eq("class_id", classId);
+      const { count: learners } = await db.from("students").select("id", { count: "exact", head: true }).eq("class_id", classId).eq("archived", false);
 
       // Positions are calculated automatically from the totals (ties share a position)
       const { data: termPos } = await db.from("class_term_positions").select("class_position")
@@ -557,6 +558,21 @@
       card.hidden = false;
       printBtn.hidden = false;
       say((termScores && termScores.length) ? "" : "No scores yet for this student, term and session. You can still enter attendance and ratings.");
+    });
+
+    document.getElementById("archive-btn").addEventListener("click", async () => {
+      const studentId = Number(studentSelect.value);
+      if (!studentId) { say("Choose a learner first.", "err"); return; }
+      const { data: st, error: readErr } = await db.from("students").select("full_name, archived").eq("id", studentId).single();
+      if (readErr) { say(readErr.message, "err"); return; }
+      const archiving = !st.archived;
+      const question = archiving
+        ? "Archive " + st.full_name + "? They will be removed from class lists and rankings, and their result PIN will stop working. Their records are kept, and you can restore them later."
+        : "Restore " + st.full_name + " to their class? Their PIN will need to be issued again.";
+      if (!confirm(question)) return;
+      const { error } = await db.from("students").update({ archived: archiving }).eq("id", studentId);
+      if (error) { say("Could not change the learner: " + error.message, "err"); return; }
+      say((archiving ? "Archived " : "Restored ") + st.full_name + ". Choose the class again to refresh the list.", "ok");
     });
 
     document.getElementById("save-btn").addEventListener("click", async () => {

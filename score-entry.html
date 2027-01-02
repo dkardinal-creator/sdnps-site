@@ -134,7 +134,7 @@
       say("Loading students...");
       const { data, error } = await db.from("students")
         .select("id, admission_number, full_name")
-        .eq("class_id", classSelect.value)
+        .eq("class_id", classSelect.value).eq("archived", false)
         .order("full_name");
       if (error) { say("Could not load students.", "err"); return; }
       students = data;

@@ -95,7 +95,7 @@
     if (!classSelect.value) { document.getElementById("students-table").hidden = true; return; }
     const classId = Number(classSelect.value);
     const { data, error } = await db.from("students")
-      .select("id, full_name, admission_number").eq("class_id", classId)
+      .select("id, full_name, admission_number").eq("class_id", classId).eq("archived", false)
       .order("surname").order("first_name").order("other_name");
     if (error) { say(error.message, "err"); return; }
     document.getElementById("students-table").hidden = false;
