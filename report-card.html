@@ -406,6 +406,8 @@
       const termRank = termPos ? termPos.class_position : null;
       // Cumulative position shows only once every student in the class has all three terms entered
       const cumRank = (yearPos && yearPos.class_min_terms >= 3) ? yearPos.cumulative_position : null;
+      // Year totals, averages and cumulative figures show only once the whole class has all three terms
+      const yearOn = !!(yearPos && yearPos.class_min_terms >= 3);
 
       // Yearly position for every subject, shown once the whole class has all three terms
       const { data: subjYearPos } = await db.from("class_subject_year_positions")
@@ -486,8 +488,8 @@
           <td>${v(posMap.get(sub.id))}</td>
           <td>${v(classAvg.get(sub.id))}</td>
           <td>${v(t1)}</td><td>${v(t2)}</td><td>${v(t3)}</td>
-          <td>${yearCount ? yearTotal : ""}</td>
-          <td>${yearAvg}</td>
+          <td>${yearOn && yearCount ? yearTotal : ""}</td>
+          <td>${yearOn ? yearAvg : ""}</td>
           <td>${yearPosOn ? v(yearPosMap.get(sub.id)) : ""}</td>
           <td></td>
         </tr>`;
@@ -504,9 +506,9 @@
       const cumTotal = yearSubjects.reduce((s, y) => s + Object.values(y.byTerm).reduce((a, b) => a + b, 0), 0);
       const cumAvg = yearSubjects.length ? (cumTotal / yearSubjects.length).toFixed(1) : "";
       document.getElementById("r-total").textContent = (termScores && termScores.length) ? termTotal : "";
-      document.getElementById("r-cumtotal").textContent = cumTotal || "";
+      document.getElementById("r-cumtotal").textContent = yearOn ? (cumTotal || "") : "";
       document.getElementById("r-avg").textContent = termAvg;
-      document.getElementById("r-cumavg").textContent = cumAvg;
+      document.getElementById("r-cumavg").textContent = yearOn ? cumAvg : "";
       document.getElementById("r-learners").textContent = v(learners);
       document.getElementById("r-pos").textContent = v(termRank);
       document.getElementById("r-outof").textContent = v(learners);
