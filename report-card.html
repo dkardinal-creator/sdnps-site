@@ -355,8 +355,8 @@
 
     async function loadStudents() {
       const { data: students } = await db.from("students")
-        .select("id, full_name").eq("class_id", Number(classSelect.value)).order("surname").order("first_name").order("other_name");
-      studentSelect.innerHTML = (students || []).map(s => `<option value="${s.id}">${s.full_name}</option>`).join("");
+        .select("id, full_name, admission_number").eq("class_id", Number(classSelect.value)).order("surname").order("first_name").order("other_name");
+      studentSelect.innerHTML = (students || []).map(s => `<option value="${s.id}">${s.full_name} (${s.admission_number})</option>`).join("");
     }
     classSelect.addEventListener("change", loadStudents);
 

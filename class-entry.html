@@ -62,13 +62,10 @@
     </section>
 
     <section class="panel">
-      <h3>Class Details (apply to the whole class; term ends and next term begins are needed before the final result)</h3>
+      <h3>Class Details (apply to the whole class)</h3>
       <div class="grid">
         <label>Class Teacher's Name <input id="k-teacher"></label>
         <label>Head Teacher's Name <input id="k-head"></label>
-        <label>Term ends <input id="k-termends"></label>
-        <label>Next term begins <input id="k-nextterm"></label>
-        <label>School fees next term <input id="k-fees"></label>
       </div>
       <button class="btn gold" id="class-save-btn">Save Class Details</button>
     </section>
@@ -133,7 +130,7 @@
     const sessionInput = document.getElementById("session-input");
     const PSY = ["Hand Writing", "Verbal Fluency", "Games", "Handling Tools", "Drawing and Painting", "Musical Skills"];
     const AFF = ["Punctuality", "Neatness", "Politeness", "Honesty", "Co-operation with others", "Leadership", "Relationship with other pupils", "Relationship with Staff", "Reliability", "Attitude to school work", "Attentiveness", "Perseverance", "Self Control"];
-    const CLASS_FIELDS = ["k-teacher", "k-head", "k-termends", "k-nextterm", "k-fees"];
+    const CLASS_FIELDS = ["k-teacher", "k-head"];
 
     let learners = [];          // students in the selected class
     let currentId = null;       // learner being edited
@@ -179,10 +176,7 @@
     function classDetailsValues() {
       return {
         class_teacher: $("k-teacher").value.trim() || null,
-        head_teacher: $("k-head").value.trim() || null,
-        term_ends: $("k-termends").value.trim() || null,
-        next_term_begins: $("k-nextterm").value.trim() || null,
-        next_term_fees: $("k-fees").value.trim() || null
+        head_teacher: $("k-head").value.trim() || null
       };
     }
     function checkClassDetails() {
@@ -197,9 +191,6 @@
         .eq("class_id", Number(classSelect.value)).eq("term", termSelect.value).eq("session", sessionInput.value.trim()).maybeSingle();
       $("k-teacher").value = v(info && info.class_teacher);
       $("k-head").value = v(info && info.head_teacher);
-      $("k-termends").value = v(info && info.term_ends);
-      $("k-nextterm").value = v(info && info.next_term_begins);
-      $("k-fees").value = v(info && info.next_term_fees);
       $("submitted-note").textContent = info && info.submitted_at
         ? "Class submitted on " + new Date(info.submitted_at).toLocaleString() + ". Any change needs resubmitting."
         : "This class has not been submitted yet for this term.";
@@ -260,7 +251,7 @@
         .eq("class_id", Number(classSelect.value)).order("surname").order("first_name").order("other_name");
       learners = data || [];
       $("learners").innerHTML = learners.map(s =>
-        `<button type="button" data-id="${s.id}">${s.full_name}</button>`).join("") || "<span>No learners in this class.</span>";
+        `<button type="button" data-id="${s.id}">${s.full_name} (${s.admission_number})</button>`).join("") || "<span>No learners in this class.</span>";
       $("learner-panel").hidden = true;
       currentId = null;
       $("progress").textContent = learners.length ? `${learners.length} learners in this class. Select one to enter their details.` : "";
