@@ -10,19 +10,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="report-card-view.css?v=1">
   <style>
     .check-form{display:grid;gap:14px;max-width:460px}
     .check-form select,.check-form input{width:100%;box-sizing:border-box}
-    .result{margin-top:28px}
-    .result table{width:100%;border-collapse:collapse;font-size:.95em}
-    .result th,.result td{border:1px solid #d9dce4;padding:8px;text-align:left}
-    .result th{background:var(--ink);color:#fff}
-    .result .meta{display:grid;gap:4px 24px;grid-template-columns:1fr 1fr;margin-bottom:18px}
-    @media (max-width:600px){.result .meta{grid-template-columns:1fr}}
-    .result .actions{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+    .print-actions{margin-top:16px;display:flex;justify-content:center}
     @media print{
-      .site-header,.site-footer,.check-form,.actions,#form-error,.eyebrow,.lead{display:none !important}
-      body{background:#fff}
+      .site-header,.site-footer,.check-form,.print-actions,#form-error,.eyebrow,.lead,main h1{display:none !important}
+      body{background:#fff;margin:0}
+      main,main section,main .wrap{margin:0 !important;padding:0 !important;max-width:none !important;width:auto !important}
     }
   </style>
 </head>
@@ -69,7 +65,8 @@
           <button class="btn" type="submit" id="check-btn">Check result</button>
         </form>
 
-        <div id="result" class="result" hidden></div>
+        <div id="result" class="rcbox" hidden></div>
+        <div class="print-actions" id="print-actions" hidden><button class="btn" type="button" id="print-result">Print or save as PDF</button></div>
       </div>
     </section>
   </main>
@@ -86,6 +83,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="content.js"></script>
   <script src="script.js"></script>
+  <script src="report-card-view.js?v=1"></script>
   <script>
     const db = supabase.createClient("https://tybtjdvdxguwpspowuqg.supabase.co", "sb_publishable_ZQxjJOyRzeNrUGw6qiv6qw_jTDi3cda");
     const SESSION = "2026/2027";
@@ -94,96 +92,14 @@
     const btn = document.getElementById("check-btn");
     const resultEl = document.getElementById("result");
 
-    function cell(tag, text, parent) {
-      const el = document.createElement(tag);
-      el.textContent = text == null || text === "" ? "-" : String(text);
-      parent.appendChild(el);
-      return el;
-    }
-
-    function renderResult(r) {
-      resultEl.textContent = "";
-      const s = r.student;
-
-      const meta = document.createElement("div");
-      meta.className = "meta";
-      const rows = [
-        ["Name", s.name], ["Admission No.", s.admission_number], ["Class", s.class],
-        ["Term", r.term + ", " + r.session], ["Sex", s.sex], ["House", s.house],
-        ["Attendance", "Opened " + (r.attendance.opened ?? "-") + ", present " + (r.attendance.present ?? "-") + ", absent " + (r.attendance.absent ?? "-")],
-        ["Class position", r.class_position]
-      ];
-      for (const [k, v] of rows) {
-        const p = document.createElement("p");
-        p.style.margin = "0";
-        const strong = document.createElement("strong");
-        strong.textContent = k + ": ";
-        p.append(strong, document.createTextNode(v == null ? "-" : String(v)));
-        meta.appendChild(p);
-      }
-      resultEl.appendChild(meta);
-
-      const table = document.createElement("table");
-      const thead = document.createElement("thead");
-      const hr = document.createElement("tr");
-      ["Subject", "1st", "2nd", "Exam", "Total", "Position"].forEach(h => cell("th", h, hr));
-      thead.appendChild(hr);
-      table.appendChild(thead);
-      const tbody = document.createElement("tbody");
-      for (const sub of r.subjects) {
-        const tr = document.createElement("tr");
-        cell("td", sub.subject, tr); cell("td", sub.first, tr); cell("td", sub.second, tr);
-        cell("td", sub.exam, tr); cell("td", sub.total, tr); cell("td", sub.position, tr);
-        tbody.appendChild(tr);
-      }
-      table.appendChild(tbody);
-      resultEl.appendChild(table);
-
-      if (r.traits && r.traits.length) {
-        const h = document.createElement("h3");
-        h.textContent = "Traits";
-        resultEl.appendChild(h);
-        const tt = document.createElement("table");
-        const tbody2 = document.createElement("tbody");
-        for (const t of r.traits) {
-          const tr = document.createElement("tr");
-          cell("td", t.trait, tr); cell("td", t.rating, tr);
-          tbody2.appendChild(tr);
-        }
-        tt.appendChild(tbody2);
-        resultEl.appendChild(tt);
-      }
-
-      const comments = [
-        ["Form master's comment", r.form_master_comment],
-        ["Head teacher's comment", r.principal_comment],
-        ["Remark", r.remark]
-      ].filter(([, v]) => v);
-      for (const [k, v] of comments) {
-        const p = document.createElement("p");
-        const strong = document.createElement("strong");
-        strong.textContent = k + ": ";
-        p.append(strong, document.createTextNode(v));
-        resultEl.appendChild(p);
-      }
-
-      const actions = document.createElement("div");
-      actions.className = "actions";
-      const printBtn = document.createElement("button");
-      printBtn.className = "btn";
-      printBtn.type = "button";
-      printBtn.textContent = "Print or save as PDF";
-      printBtn.addEventListener("click", () => window.print());
-      actions.appendChild(printBtn);
-      resultEl.appendChild(actions);
-
-      resultEl.hidden = false;
-    }
+    const printActions = document.getElementById("print-actions");
+    document.getElementById("print-result").addEventListener("click", () => window.print());
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       errEl.textContent = "";
       resultEl.hidden = true;
+      printActions.hidden = true;
       const adm = document.getElementById("adm").value.trim();
       const pin = document.getElementById("pin").value.trim();
       const term = document.getElementById("term").value;
@@ -208,7 +124,9 @@
         errEl.textContent = (data && data.message) || "The admission number or PIN is not correct.";
         return;
       }
-      renderResult(data);
+      ReportCard.show(resultEl, data.card);
+      printActions.hidden = false;
+      resultEl.scrollIntoView({ behavior: "smooth" });
     });
   </script>
 </body>
