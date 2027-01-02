@@ -16,6 +16,7 @@
     @media(min-width:640px){.grid{grid-template-columns:repeat(4,1fr)}}
     label{font-size:.85em;display:grid;gap:3px}
     select,input,textarea,button{padding:7px;font-size:.95em;border:1px solid #b8dff2;border-radius:5px;width:100%;box-sizing:border-box;font-family:inherit}
+    input[readonly]{background:#f2f6f9;color:#333}
     textarea{min-height:48px}
     button.go{background:#c9a227;color:#0f1b3d;border:none;font-weight:bold;cursor:pointer;padding:10px}
     button.save{background:#1d6a9e;color:#fff;border:none;font-weight:bold;cursor:pointer;padding:10px 18px;width:auto;margin-top:8px}
@@ -37,18 +38,16 @@
     .topgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .sec{font-weight:bold;text-decoration:underline;margin:8px 0 4px;font-size:12px}
     .info div{margin:3px 0;font-size:12px}
-    .info span.line{display:inline-block;min-width:150px;border-bottom:1px solid #111;height:14px}
     table.rc{width:100%;border-collapse:collapse;font-size:11px}
     table.rc th,table.rc td{border:1px solid #111;padding:2px 3px;text-align:center;vertical-align:middle}
     table.rc th{font-weight:bold}
     table.rc td.sub{text-align:left;font-weight:bold;white-space:nowrap}
-    table.rc .vert{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:10px;padding:4px 2px}
-    .tick{font-weight:bold;font-size:13px}
+    .circ{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid #111;border-radius:50%;font-size:11px}
+    .circ.on{background:#0f1b3d;color:#fff;border-color:#0f1b3d;font-weight:bold}
     .grading{margin:6px 0;font-size:11px}
     .bottom{display:grid;gap:3px;font-size:11.5px;margin-top:6px}
     .line2{display:flex;flex-wrap:wrap;gap:4px 14px}
     .line2 span.fill{display:inline-block;min-width:80px;border-bottom:1px solid #111}
-    .psy-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .sigrow{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:11.5px}
     @media print{
       header.top,.panel,#status,.print-btn{display:none!important}
@@ -86,6 +85,7 @@
   <section class="panel" id="editor" hidden>
     <h3>Student Details</h3>
     <div class="grid">
+      <label>State of Origin <input id="d-state"></label>
       <label>LGA <input id="d-lga"></label>
       <label>Sex
         <select id="d-sex"><option value="">-</option><option>Male</option><option>Female</option></select>
@@ -94,11 +94,20 @@
       <label>House <input id="d-house"></label>
     </div>
 
+    <h3>Class Details (filled once, applies to the whole class for this term)</h3>
+    <div class="grid">
+      <label>Class Teacher's Name <input id="k-teacher"></label>
+      <label>Head Teacher's Name <input id="k-head"></label>
+      <label>Term ends <input id="k-termends"></label>
+      <label>Next term begins <input id="k-nextterm"></label>
+      <label>School fees next term <input id="k-fees"></label>
+    </div>
+
     <h3>Attendance</h3>
     <div class="grid">
       <label>No. of days school opened <input type="number" id="a-open" min="0"></label>
       <label>No. of days present <input type="number" id="a-present" min="0"></label>
-      <label>No. of days absent <input type="number" id="a-absent" min="0"></label>
+      <label>No. of days absent (automatic) <input id="a-absent" readonly></label>
     </div>
 
     <h3>Psychomotor Skills (1 to 5)</h3>
@@ -107,17 +116,14 @@
     <h3>Affective Traits (1 to 5)</h3>
     <div class="traits" id="aff-traits"></div>
 
-    <h3>Comments and Term Details</h3>
+    <h3>Comments and Student Details</h3>
     <div class="grid">
       <label>Form Master's Comment <textarea id="c-form"></textarea></label>
       <label>Principal's Comment <textarea id="c-principal"></textarea></label>
       <label>School honours and prizes won <input id="c-honours"></label>
       <label>Co-curricular activities <input id="c-cocurricular"></label>
-      <label>Term ends <input id="c-termends"></label>
-      <label>Next term begins <input id="c-nextterm"></label>
-      <label>School fees next term <input id="c-fees"></label>
     </div>
-    <button class="save" id="save-btn">Save Attendance, Ratings and Comments</button>
+    <button class="save" id="save-btn">Save Everything</button>
   </section>
 
   <p id="status"></p>
@@ -137,6 +143,7 @@
       <div class="info">
         <div><strong>Name:</strong> <span id="r-name"></span></div>
         <div><strong>Class:</strong> <span id="r-class"></span> &nbsp; <strong>Term:</strong> <span id="r-term"></span> &nbsp; <strong>Year:</strong> <span id="r-year"></span></div>
+        <div><strong>State of Origin:</strong> <span id="r-state"></span></div>
         <div><strong>LGA:</strong> <span id="r-lga"></span></div>
         <div><strong>Sex:</strong> <span id="r-sex"></span> &nbsp; <strong>Age:</strong> <span id="r-age"></span></div>
         <div><strong>Admission No.:</strong> <span id="r-adm"></span> &nbsp; <strong>House:</strong> <span id="r-house"></span></div>
@@ -210,9 +217,9 @@
       <div class="line2"><span>School Honours and Prizes won: <span class="fill" style="min-width:300px" id="r-honours"></span></span></div>
       <div class="line2"><span>Co-curricular activities: <span class="fill" style="min-width:300px" id="r-cocurricular"></span></span></div>
       <div class="line2"><span>Form Master's/Mistress' Comment: <span class="fill" style="min-width:400px" id="r-form"></span></span></div>
-      <div class="line2"><span>Full Name: <span class="fill" style="min-width:250px" id="r-fullname"></span></span><span>Signature: <span class="fill" style="min-width:150px"></span></span></div>
+      <div class="line2"><span>Full Name: <span class="fill" style="min-width:250px" id="r-teacher"></span></span><span>Signature: <span class="fill" style="min-width:150px"></span></span></div>
       <div class="line2"><span>Principal's Comment: <span class="fill" style="min-width:400px" id="r-principal"></span></span></div>
-      <div class="line2"><span></span><span>Signature/Stamp: <span class="fill" style="min-width:200px"></span></span></div>
+      <div class="line2"><span>Head Teacher: <span class="fill" style="min-width:250px" id="r-head"></span></span><span>Signature/Stamp: <span class="fill" style="min-width:200px"></span></span></div>
       <div class="line2"><span>Term Ends: <span class="fill" id="r-termends"></span></span><span>Next Term Begins: <span class="fill" id="r-nextterm"></span></span><span>School Fees Next Term: <span class="fill" id="r-fees"></span></span></div>
     </div>
   </div>
@@ -262,16 +269,24 @@
       return `<select data-trait="${name}">${opts}</select>`;
     }
 
-    // Tick grid: columns 5,4,3,2,1 as in the school's sample
+    // Each skill on one row with the numbers 1 to 5 in circles; the chosen rating is filled in
     function traitTable(items, traitMap) {
-      const head = `<tr><th style="text-align:left">${"SKILLS"}</th><th>5</th><th>4</th><th>3</th><th>2</th><th>1</th></tr>`;
+      const head = `<tr><th style="text-align:left">SKILLS</th><th colspan="5">RATING</th></tr>`;
       const rows = items.map(t => {
         const r = Number(traitMap.get(t));
-        const cells = [5, 4, 3, 2, 1].map(n => `<td>${r === n ? '<span class="tick">&#10003;</span>' : ""}</td>`).join("");
+        const cells = [1, 2, 3, 4, 5].map(n => `<td><span class="circ ${r === n ? "on" : ""}">${n}</span></td>`).join("");
         return `<tr><td class="sub">${t}</td>${cells}</tr>`;
       }).join("");
       return head + rows;
     }
+
+    function recalcAbsent() {
+      const o = num(document.getElementById("a-open").value);
+      const p = num(document.getElementById("a-present").value);
+      document.getElementById("a-absent").value = (o !== null && p !== null) ? Math.max(o - p, 0) : "";
+    }
+    document.getElementById("a-open").addEventListener("input", recalcAbsent);
+    document.getElementById("a-present").addEventListener("input", recalcAbsent);
 
     async function requireAdmin() {
       const { data: { session } } = await db.auth.getSession();
@@ -306,7 +321,10 @@
       if (!studentId) { say("Pick a student first.", "err"); return; }
       say("Loading...");
 
-      const { data: student } = await db.from("students").select("full_name, admission_number, lga, sex, age, house").eq("id", studentId).single();
+      const { data: student } = await db.from("students")
+        .select("full_name, admission_number, state_of_origin, lga, sex, age, house")
+        .eq("id", studentId).single();
+
       const { data: classSubjects } = await db.from("class_subjects").select("subject_id, subjects(name)").eq("class_id", classId);
 
       const { data: termScores, error } = await db.from("scores")
@@ -331,9 +349,10 @@
       const { data: traits } = await db.from("student_traits").select("trait, rating").eq("student_id", studentId).eq("term", term).eq("session", session);
       const traitMap = new Map((traits || []).map(t => [t.trait, t.rating]));
 
-      const { count: learners } = await db.from("students").select("id", { count: "exact", head: true }).eq("class_id", classId);
+      const { data: classInfo } = await db.from("class_term_settings").select("*")
+        .eq("class_id", classId).eq("term", term).eq("session", session).maybeSingle();
 
-      termScores.sort((a, b) => a.subjects.name.localeCompare(b.subjects.name));
+      const { count: learners } = await db.from("students").select("id", { count: "exact", head: true }).eq("class_id", classId);
 
       const grouped = {};
       (classScores || []).forEach(s => { (grouped[s.subject_id] = grouped[s.subject_id] || []).push(Number(s.total || 0)); });
@@ -348,23 +367,32 @@
         yearBy[s.subject_id].byTerm[s.term] = Number(s.total || 0);
       });
 
+      const scoreBy = new Map((termScores || []).map(sc => [sc.subject_id, sc]));
+      const subjectList = (classSubjects || [])
+        .map(cs => ({ id: cs.subject_id, name: cs.subjects.name }))
+        .sort((a, b) => a.id - b.id);
+      const termTotal = (termScores || []).reduce((s, sc) => s + Number(sc.total || 0), 0);
+      const termAvg = (termScores && termScores.length) ? (termTotal / termScores.length).toFixed(1) : "";
+      const absent = (att && att.days_opened != null && att.days_present != null) ? Math.max(att.days_opened - att.days_present, 0) : "";
+
       // Editor fill
+      document.getElementById("d-state").value = v(student.state_of_origin);
       document.getElementById("d-lga").value = v(student.lga);
       document.getElementById("d-sex").value = v(student.sex);
       document.getElementById("d-age").value = v(student.age);
       document.getElementById("d-house").value = v(student.house);
+      document.getElementById("k-teacher").value = v(classInfo && classInfo.class_teacher);
+      document.getElementById("k-head").value = v(classInfo && classInfo.head_teacher);
+      document.getElementById("k-termends").value = v(classInfo && classInfo.term_ends);
+      document.getElementById("k-nextterm").value = v(classInfo && classInfo.next_term_begins);
+      document.getElementById("k-fees").value = v(classInfo && classInfo.next_term_fees);
       document.getElementById("a-open").value = v(att && att.days_opened);
       document.getElementById("a-present").value = v(att && att.days_present);
-      document.getElementById("a-absent").value = v(att && att.days_absent);
+      recalcAbsent();
       document.getElementById("psy-traits").innerHTML = PSY.map(t => `<label>${t} ${ratingSelect(t, traitMap.get(t))}</label>`).join("");
       document.getElementById("aff-traits").innerHTML = AFF.map(t => `<label>${t} ${ratingSelect(t, traitMap.get(t))}</label>`).join("");
-      document.getElementById("c-form").value = v(summary && summary.form_master_comment);
-      document.getElementById("c-principal").value = v(summary && summary.principal_comment);
       document.getElementById("c-honours").value = v(summary && summary.honours);
       document.getElementById("c-cocurricular").value = v(summary && summary.co_curricular);
-      document.getElementById("c-termends").value = v(summary && summary.term_ends);
-      document.getElementById("c-nextterm").value = v(summary && summary.next_term_begins);
-      document.getElementById("c-fees").value = v(summary && summary.next_term_fees);
       editor.hidden = false;
 
       // Card header
@@ -374,21 +402,16 @@
       document.getElementById("r-term").textContent = term;
       document.getElementById("r-year").textContent = session;
       document.getElementById("r-adm").textContent = student.admission_number;
+      document.getElementById("r-state").textContent = v(student.state_of_origin);
       document.getElementById("r-lga").textContent = v(student.lga);
       document.getElementById("r-sex").textContent = v(student.sex);
       document.getElementById("r-age").textContent = v(student.age);
       document.getElementById("r-house").textContent = v(student.house);
-      document.getElementById("r-fullname").textContent = student.full_name;
       document.getElementById("r-open").textContent = v(att && att.days_opened);
       document.getElementById("r-present").textContent = v(att && att.days_present);
-      document.getElementById("r-absent").textContent = v(att && att.days_absent);
+      document.getElementById("r-absent").textContent = absent;
 
-      // Cognitive traits
-      // Every agreed subject for this class, in the order they were set up (by subject id)
-      const scoreBy = new Map(termScores.map(sc => [sc.subject_id, sc]));
-      const subjectList = (classSubjects || [])
-        .map(cs => ({ id: cs.subject_id, name: cs.subjects.name }))
-        .sort((a, b) => a.id - b.id);
+      // Cognitive traits: every agreed subject for this class, in set-up order
       document.getElementById("r-rows").innerHTML = subjectList.map(sub => {
         const sc = scoreBy.get(sub.id) || {};
         const y = yearBy[sub.id] || { byTerm: {} };
@@ -417,12 +440,10 @@
       document.getElementById("r-aff").innerHTML = traitTable(AFF, traitMap);
 
       // Totals and averages
-      const termTotal = termScores.reduce((s, sc) => s + Number(sc.total || 0), 0);
-      const termAvg = termScores.length ? (termTotal / termScores.length).toFixed(1) : "";
-      const cumTotal = Object.values(yearBy).reduce((s, y) => s + Object.values(y.byTerm).reduce((a, b) => a + b, 0), 0);
-      const cumSubjects = Object.values(yearBy).length;
-      const cumAvg = cumSubjects ? (cumTotal / cumSubjects).toFixed(1) : "";
-      document.getElementById("r-total").textContent = termScores.length ? termTotal : "";
+      const yearSubjects = Object.values(yearBy);
+      const cumTotal = yearSubjects.reduce((s, y) => s + Object.values(y.byTerm).reduce((a, b) => a + b, 0), 0);
+      const cumAvg = yearSubjects.length ? (cumTotal / yearSubjects.length).toFixed(1) : "";
+      document.getElementById("r-total").textContent = (termScores && termScores.length) ? termTotal : "";
       document.getElementById("r-cumtotal").textContent = cumTotal || "";
       document.getElementById("r-avg").textContent = termAvg;
       document.getElementById("r-cumavg").textContent = cumAvg;
@@ -441,22 +462,28 @@
       document.getElementById("r-principal").textContent = principalText;
       document.getElementById("r-honours").textContent = v(summary && summary.honours);
       document.getElementById("r-cocurricular").textContent = v(summary && summary.co_curricular);
-      document.getElementById("r-termends").textContent = v(summary && summary.term_ends);
-      document.getElementById("r-nextterm").textContent = v(summary && summary.next_term_begins);
-      document.getElementById("r-fees").textContent = v(summary && summary.next_term_fees);
+
+      // Class-wide details
+      document.getElementById("r-teacher").textContent = v(classInfo && classInfo.class_teacher);
+      document.getElementById("r-head").textContent = v(classInfo && classInfo.head_teacher);
+      document.getElementById("r-termends").textContent = v(classInfo && classInfo.term_ends);
+      document.getElementById("r-nextterm").textContent = v(classInfo && classInfo.next_term_begins);
+      document.getElementById("r-fees").textContent = v(classInfo && classInfo.next_term_fees);
 
       card.hidden = false;
       printBtn.hidden = false;
-      say(termScores.length ? "" : "No scores yet for this student, term and session. You can still enter attendance and ratings.");
+      say((termScores && termScores.length) ? "" : "No scores yet for this student, term and session. You can still enter attendance and ratings.");
     });
 
     document.getElementById("save-btn").addEventListener("click", async () => {
       const studentId = Number(studentSelect.value);
+      const classId = Number(classSelect.value);
       const term = termSelect.value;
       const session = sessionInput.value.trim();
       say("Saving...");
 
       const { error: e0 } = await db.from("students").update({
+        state_of_origin: document.getElementById("d-state").value.trim() || null,
         lga: document.getElementById("d-lga").value.trim() || null,
         sex: document.getElementById("d-sex").value || null,
         age: num(document.getElementById("d-age").value),
@@ -464,11 +491,23 @@
       }).eq("id", studentId);
       if (e0) { say("Student details not saved: " + e0.message, "err"); return; }
 
+      const { error: ek } = await db.from("class_term_settings").upsert({
+        class_id: classId, term, session,
+        class_teacher: document.getElementById("k-teacher").value.trim() || null,
+        head_teacher: document.getElementById("k-head").value.trim() || null,
+        term_ends: document.getElementById("k-termends").value.trim() || null,
+        next_term_begins: document.getElementById("k-nextterm").value.trim() || null,
+        next_term_fees: document.getElementById("k-fees").value.trim() || null
+      });
+      if (ek) { say("Class details not saved: " + ek.message, "err"); return; }
+
+      const o = num(document.getElementById("a-open").value);
+      const p = num(document.getElementById("a-present").value);
       const { error: e1 } = await db.from("student_attendance").upsert({
         student_id: studentId, term, session,
-        days_opened: num(document.getElementById("a-open").value),
-        days_present: num(document.getElementById("a-present").value),
-        days_absent: num(document.getElementById("a-absent").value)
+        days_opened: o,
+        days_present: p,
+        days_absent: (o !== null && p !== null) ? Math.max(o - p, 0) : null
       });
       if (e1) { say("Attendance not saved: " + e1.message, "err"); return; }
 
@@ -483,10 +522,7 @@
         form_master_comment: document.getElementById("c-form").value || null,
         principal_comment: document.getElementById("c-principal").value || null,
         honours: document.getElementById("c-honours").value || null,
-        co_curricular: document.getElementById("c-cocurricular").value || null,
-        term_ends: document.getElementById("c-termends").value || null,
-        next_term_begins: document.getElementById("c-nextterm").value || null,
-        next_term_fees: document.getElementById("c-fees").value || null
+        co_curricular: document.getElementById("c-cocurricular").value || null
       });
       if (e3) { say("Comments not saved: " + e3.message, "err"); return; }
 
