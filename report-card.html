@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Report Card - St. Dominic's</title>
   <style>
-    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef7fc;color:#111;line-height:1.3;font-size:13px}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef7fc;color:#111;line-height:1.3;font-size:12px}
     header.top{background:#0f1b3d;color:#fff;padding:14px 20px;border-bottom:3px solid #c9a227;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
     header.top h1{margin:0;font-size:1em;font-weight:normal}
     header.top a{color:#ffd166;text-decoration:none;margin-right:12px}
     #signout{background:transparent;color:#fff;border:1px solid #c9a227;border-radius:6px;padding:6px 12px;cursor:pointer}
-    .panel{max-width:980px;margin:14px auto;padding:14px;background:#fff;border:1px solid #b8dff2;border-radius:10px;box-sizing:border-box}
+    .panel{max-width:1000px;margin:14px auto;padding:14px;background:#fff;border:1px solid #b8dff2;border-radius:10px;box-sizing:border-box}
     .panel h3{margin:4px 0 8px;color:#1d6a9e;font-weight:normal;border-bottom:1px solid #c9a227;padding-bottom:4px}
     .grid{display:grid;gap:8px;grid-template-columns:1fr}
     @media(min-width:640px){.grid{grid-template-columns:repeat(4,1fr)}}
@@ -21,34 +21,39 @@
     button.save{background:#1d6a9e;color:#fff;border:none;font-weight:bold;cursor:pointer;padding:10px 18px;width:auto;margin-top:8px}
     .traits{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
     .traits label{grid-template-columns:1fr 70px;align-items:center;display:grid;gap:6px}
-    .traits select{padding:4px}
-    .traits input{padding:4px}
-    #status{max-width:980px;margin:10px auto;padding:0 14px;min-height:1.4em}
+    .traits select,.traits input{padding:4px}
+    #status{max-width:1000px;margin:10px auto;padding:0 14px;min-height:1.4em}
     .err{color:#9b1c1c}.ok{color:#1d6a9e}
     .print-btn{margin:0 auto 14px;display:block;padding:10px 18px;background:#1d6a9e;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer}
 
-    /* Report card */
-    .card{max-width:980px;margin:14px auto;padding:16px;background:#fff;border:2px solid #0f1b3d;box-sizing:border-box}
-    .school{display:flex;align-items:center;gap:12px;border-bottom:2px solid #0f1b3d;padding-bottom:8px;margin-bottom:8px}
-    .school .crest{width:56px;height:56px;border-radius:50%;border:2px solid #c9a227;background:#0f1b3d;color:#c9a227;display:flex;align-items:center;justify-content:center;font-weight:bold;flex:0 0 auto}
-    .school .txt{text-align:center;flex:1}
-    .school h2{margin:0;font-size:1.25em;color:#0f1b3d;letter-spacing:.02em}
-    .school p{margin:1px 0}
-    .sec{font-weight:bold;color:#0f1b3d;margin:8px 0 4px}
-    .info{display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;margin-bottom:6px}
-    table.rc{width:100%;border-collapse:collapse;font-size:11.5px}
-    table.rc th,table.rc td{border:1px solid #0f1b3d;padding:3px 4px;text-align:center}
-    table.rc th{background:#0f1b3d;color:#fff;font-weight:bold}
-    table.rc td.sub{text-align:left;font-weight:bold}
-    table.rc tr.tot td{font-weight:bold;background:#eef7fc}
-    .two{display:grid;gap:10px;grid-template-columns:1fr}
-    @media(min-width:700px){.two{grid-template-columns:1fr 1fr}}
-    .foot{display:grid;gap:4px;margin-top:8px;font-size:12px}
-    .sig{display:flex;justify-content:space-between;margin-top:18px;font-size:12px;flex-wrap:wrap;gap:8px}
+    /* ===== Report card (matches the school's sample layout) ===== */
+    .card{max-width:1000px;margin:14px auto;padding:10px;background:#fff;border:3px solid #0f1b3d;box-sizing:border-box}
+    .head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .logo{width:70px;height:70px;border-radius:50%;border:2px solid #0f1b3d;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#0f1b3d;flex:0 0 auto;font-size:14px}
+    .school{text-align:center;flex:1}
+    .school h2{margin:0;font-size:22px;color:#0f1b3d;letter-spacing:.5px}
+    .school p{margin:1px 0;font-size:12px}
+    .title{text-align:center;font-weight:bold;text-decoration:underline;margin:4px 0 8px;font-size:13px}
+    .topgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .sec{font-weight:bold;text-decoration:underline;margin:8px 0 4px;font-size:12px}
+    .info div{margin:3px 0;font-size:12px}
+    .info span.line{display:inline-block;min-width:150px;border-bottom:1px solid #111;height:14px}
+    table.rc{width:100%;border-collapse:collapse;font-size:11px}
+    table.rc th,table.rc td{border:1px solid #111;padding:2px 3px;text-align:center;vertical-align:middle}
+    table.rc th{font-weight:bold}
+    table.rc td.sub{text-align:left;font-weight:bold;white-space:nowrap}
+    table.rc .vert{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:10px;padding:4px 2px}
+    .tick{font-weight:bold;font-size:13px}
+    .grading{margin:6px 0;font-size:11px}
+    .bottom{display:grid;gap:3px;font-size:11.5px;margin-top:6px}
+    .line2{display:flex;flex-wrap:wrap;gap:4px 14px}
+    .line2 span.fill{display:inline-block;min-width:80px;border-bottom:1px solid #111}
+    .psy-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .sigrow{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:11.5px}
     @media print{
       header.top,.panel,#status,.print-btn{display:none!important}
       body{background:#fff}
-      .card{border:1px solid #000;margin:0;max-width:100%}
+      .card{border:2px solid #000;margin:0;max-width:100%}
     }
   </style>
 </head>
@@ -62,7 +67,7 @@
   </header>
 
   <section class="panel">
-    <h3>1. Choose Student</h3>
+    <h3>Choose Student</h3>
     <div class="grid">
       <label>Class <select id="class-select"></select></label>
       <label>Student <select id="student-select"></select></label>
@@ -79,24 +84,24 @@
   </section>
 
   <section class="panel" id="editor" hidden>
-    <h3>2. Attendance</h3>
+    <h3>Attendance</h3>
     <div class="grid">
-      <label>Days school opened <input type="number" id="a-open" min="0"></label>
-      <label>Days present <input type="number" id="a-present" min="0"></label>
-      <label>Days absent <input type="number" id="a-absent" min="0"></label>
+      <label>No. of days school opened <input type="number" id="a-open" min="0"></label>
+      <label>No. of days present <input type="number" id="a-present" min="0"></label>
+      <label>No. of days absent <input type="number" id="a-absent" min="0"></label>
     </div>
 
-    <h3>3. Psychomotor Skills (1 to 5)</h3>
+    <h3>Psychomotor Skills (1 to 5)</h3>
     <div class="traits" id="psy-traits"></div>
 
-    <h3>4. Affective Traits (1 to 5)</h3>
+    <h3>Affective Traits (1 to 5)</h3>
     <div class="traits" id="aff-traits"></div>
 
-    <h3>5. Comments and Term Details</h3>
+    <h3>Comments and Term Details</h3>
     <div class="grid">
       <label>Form Master's Comment <textarea id="c-form"></textarea></label>
       <label>Principal's Comment <textarea id="c-principal"></textarea></label>
-      <label>Honours and prizes won <input id="c-honours"></label>
+      <label>School honours and prizes won <input id="c-honours"></label>
       <label>Co-curricular activities <input id="c-cocurricular"></label>
       <label>Term ends <input id="c-termends"></label>
       <label>Next term begins <input id="c-nextterm"></label>
@@ -108,80 +113,98 @@
   <p id="status"></p>
 
   <div class="card" id="card" hidden>
-    <div class="school">
-      <div class="crest">SD</div>
-      <div class="txt">
+    <div class="head">
+      <div class="logo">LOGO</div>
+      <div class="school">
         <h2>ST. DOMINIC'S NURSERY AND PRIMARY SCHOOL</h2>
         <p>Shachi, Terwase Agbadu, Makurdi</p>
-        <p><strong id="r-title"></strong></p>
+        <p>[School phone number]</p>
+      </div>
+      <div class="logo">LOGO</div>
+    </div>
+    <div class="title">CONTINUOUS ASSESSMENT FOR JUNIOR SECONDARY SCHOOL</div>
+
+    <div class="topgrid">
+      <div class="info">
+        <div><strong>Name:</strong> <span id="r-name"></span></div>
+        <div><strong>Class:</strong> <span id="r-class"></span> &nbsp; <strong>Term:</strong> <span id="r-term"></span> &nbsp; <strong>Year:</strong> <span id="r-year"></span></div>
+        <div><strong>LGA:</strong> <span class="line"></span></div>
+        <div><strong>Sex:</strong> <span class="line" style="min-width:80px"></span> &nbsp; <strong>Age:</strong> <span class="line" style="min-width:60px"></span></div>
+        <div><strong>Admission No.:</strong> <span id="r-adm"></span> &nbsp; <strong>House:</strong> <span class="line" style="min-width:90px"></span></div>
+      </div>
+      <div>
+        <div class="sec">1. ATTENDANCE</div>
+        <table class="rc" style="width:100%">
+          <tr><th style="text-align:left">School Attendance</th><th>Frequencies</th></tr>
+          <tr><td style="text-align:left">No. of Days School Opened</td><td id="r-open"></td></tr>
+          <tr><td style="text-align:left">No. of Days Present</td><td id="r-present"></td></tr>
+          <tr><td style="text-align:left">No. of Days Absent</td><td id="r-absent"></td></tr>
+        </table>
       </div>
     </div>
 
-    <div class="info">
-      <div><strong>Name:</strong> <span id="r-name"></span></div>
-      <div><strong>Class:</strong> <span id="r-class"></span></div>
-      <div><strong>Admission No:</strong> <span id="r-adm"></span></div>
-      <div><strong>Session:</strong> <span id="r-session"></span></div>
-    </div>
-
-    <div class="sec">Attendance</div>
-    <table class="rc">
-      <tr><th>School days opened</th><th>Days present</th><th>Days absent</th></tr>
-      <tr><td id="r-open"></td><td id="r-present"></td><td id="r-absent"></td></tr>
-    </table>
-
-    <div class="sec">Cognitive Traits</div>
+    <div class="sec">2. COGNITIVE TRAITS</div>
     <table class="rc">
       <thead>
         <tr>
-          <th rowspan="2">Subject</th>
-          <th>1st Test<br>/20</th>
-          <th>2nd Test<br>/20</th>
-          <th>Exam<br>/60</th>
-          <th>Total<br>/100</th>
-          <th>Position<br>per subject</th>
-          <th>Class average</th>
-          <th colspan="3">Summary for the year</th>
+          <th rowspan="2">SUBJECTS</th>
+          <th colspan="3">TERM</th>
+          <th rowspan="2">Total<br>Scores</th>
+          <th rowspan="2">Position<br>Per<br>Subject</th>
+          <th rowspan="2">Class<br>Average<br>Score</th>
+          <th colspan="6">SUMMARY FOR THE YEAR</th>
         </tr>
         <tr>
-          <th colspan="4"></th>
-          <th></th>
-          <th></th>
-          <th>1st Term</th><th>2nd Term</th><th>3rd Term</th>
+          <th>1st<br>Test</th>
+          <th>2nd<br>Test</th>
+          <th>Exams</th>
+          <th>1st<br>Term</th>
+          <th>2nd<br>Term</th>
+          <th>3rd<br>Term</th>
+          <th>Total<br>Scores</th>
+          <th>Average<br>Score</th>
+          <th>Position</th>
+          <th>Teacher's<br>Remarks</th>
+        </tr>
+        <tr>
+          <th>Marks Obtainable</th>
+          <th>20%</th><th>20%</th><th>60%</th><th>100%</th><th></th><th></th>
+          <th>100%</th><th>100%</th><th>100%</th><th>300%</th><th></th><th></th><th></th>
         </tr>
       </thead>
       <tbody id="r-rows"></tbody>
-      <tfoot id="r-foot"></tfoot>
     </table>
 
-    <div class="two" style="margin-top:8px">
-      <div>
-        <div class="sec">Psychomotor Skills</div>
-        <table class="rc" id="r-psy"></table>
-      </div>
-      <div>
-        <div class="sec">Affective Traits</div>
-        <table class="rc" id="r-aff"></table>
-      </div>
-    </div>
+    <div class="sec" style="margin-top:8px">3. PSYCHOMOTOR SKILLS</div>
+    <table class="rc" id="r-psy"></table>
 
-    <div class="foot">
-      <div><strong>Grading:</strong> 5 Excellent, 4 Good, 3 Fair, 2 Poor, 1 Very Poor</div>
-      <div><strong>Termly total:</strong> <span id="r-total"></span> &nbsp; <strong>Termly average:</strong> <span id="r-avg"></span></div>
-      <div><strong>Number of learners in class:</strong> <span id="r-learners"></span> &nbsp; <strong>Class position:</strong> <span id="r-pos"></span></div>
-      <div><strong>School honours and prizes won:</strong> <span id="r-honours"></span></div>
-      <div><strong>Co-curricular activities:</strong> <span id="r-cocurricular"></span></div>
-      <div><strong>Form Master's/Mistress' comment:</strong> <span id="r-form"></span></div>
-      <div><strong>Principal's comment:</strong> <span id="r-principal"></span></div>
-    </div>
+    <div class="sec">4. AFFECTIVE TRAIT</div>
+    <table class="rc" id="r-aff"></table>
 
-    <div class="sig">
-      <span>Signature: ______________________</span>
-      <span>Signature/Stamp: ______________________</span>
-    </div>
-    <div class="foot">
-      <div><strong>Term ends:</strong> <span id="r-termends"></span> &nbsp; <strong>Next term begins:</strong> <span id="r-nextterm"></span></div>
-      <div><strong>School fees next term:</strong> <span id="r-fees"></span></div>
+    <div class="grading"><strong>GRADING:</strong> 5 - Excellent, 4 - Good, 3 - Fair, 2 - Poor, 1 - Very Poor</div>
+
+    <div class="bottom">
+      <div class="line2">
+        <span>Termly Total Score: <span class="fill" id="r-total"></span></span>
+        <span>Cumulative Total: <span class="fill" id="r-cumtotal"></span></span>
+      </div>
+      <div class="line2">
+        <span>Termly Average: <span class="fill" id="r-avg"></span></span>
+        <span>Cumulative Average: <span class="fill" id="r-cumavg"></span></span>
+      </div>
+      <div class="line2">
+        <span>Number of learners in class: <span class="fill" id="r-learners"></span></span>
+        <span>Termly Position: <span class="fill" id="r-pos"></span></span>
+        <span>Out of: <span class="fill" id="r-outof"></span></span>
+        <span>Cumulative Position: <span class="fill" id="r-cumpos"></span></span>
+      </div>
+      <div class="line2"><span>School Honours and Prizes won: <span class="fill" style="min-width:300px" id="r-honours"></span></span></div>
+      <div class="line2"><span>Co-curricular activities: <span class="fill" style="min-width:300px" id="r-cocurricular"></span></span></div>
+      <div class="line2"><span>Form Master's/Mistress' Comment: <span class="fill" style="min-width:400px" id="r-form"></span></span></div>
+      <div class="line2"><span>Full Name: <span class="fill" style="min-width:250px" id="r-fullname"></span></span><span>Signature: <span class="fill" style="min-width:150px"></span></span></div>
+      <div class="line2"><span>Principal's Comment: <span class="fill" style="min-width:400px" id="r-principal"></span></span></div>
+      <div class="line2"><span></span><span>Signature/Stamp: <span class="fill" style="min-width:200px"></span></span></div>
+      <div class="line2"><span>Term Ends: <span class="fill" id="r-termends"></span></span><span>Next Term Begins: <span class="fill" id="r-nextterm"></span></span><span>School Fees Next Term: <span class="fill" id="r-fees"></span></span></div>
     </div>
   </div>
 
@@ -201,7 +224,10 @@
 
     const PSY = ["Hand Writing", "Verbal Fluency", "Games", "Handling Tools", "Drawing and Painting", "Musical Skills"];
     const AFF = ["Punctuality", "Neatness", "Politeness", "Honesty", "Co-operation with others", "Leadership", "Relationship with other pupils", "Relationship with Staff", "Reliability", "Attitude to school work", "Attentiveness", "Perseverance", "Self Control"];
-    const TERMS = ["First Term", "Second Term", "Third Term"];
+
+    function say(text, cls) { statusEl.textContent = text; statusEl.className = cls || ""; }
+    const v = x => (x === null || x === undefined ? "" : x);
+    const num = x => (x === "" || x === null || x === undefined ? null : Number(x));
 
     function autoFormComment(pos, n, first) {
       if (!pos || !n) return first + " has worked hard this term. Keep it up and continue to aim high in every subject.";
@@ -221,14 +247,21 @@
       return "";
     }
 
-    function say(text, cls) { statusEl.textContent = text; statusEl.className = cls || ""; }
-    const v = x => (x === null || x === undefined ? "" : x);
-    const num = x => (x === "" || x === null || x === undefined ? null : Number(x));
-
     function ratingSelect(name, current) {
       let opts = `<option value="">-</option>`;
       for (let i = 1; i <= 5; i++) opts += `<option value="${i}" ${Number(current) === i ? "selected" : ""}>${i}</option>`;
       return `<select data-trait="${name}">${opts}</select>`;
+    }
+
+    // Tick grid: columns 5,4,3,2,1 as in the school's sample
+    function traitTable(items, traitMap) {
+      const head = `<tr><th style="text-align:left">${"SKILLS"}</th><th>5</th><th>4</th><th>3</th><th>2</th><th>1</th></tr>`;
+      const rows = items.map(t => {
+        const r = Number(traitMap.get(t));
+        const cells = [5, 4, 3, 2, 1].map(n => `<td>${r === n ? '<span class="tick">&#10003;</span>' : ""}</td>`).join("");
+        return `<tr><td class="sub">${t}</td>${cells}</tr>`;
+      }).join("");
+      return head + rows;
     }
 
     async function requireAdmin() {
@@ -292,24 +325,20 @@
 
       termScores.sort((a, b) => a.subjects.name.localeCompare(b.subjects.name));
 
-      const classAvg = new Map();
       const grouped = {};
       (classScores || []).forEach(s => { (grouped[s.subject_id] = grouped[s.subject_id] || []).push(Number(s.total || 0)); });
-      Object.keys(grouped).forEach(k => {
+      const classAvg = new Map(Object.keys(grouped).map(k => {
         const arr = grouped[k];
-        classAvg.set(Number(k), (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1));
-      });
+        return [Number(k), (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1)];
+      }));
 
       const yearBy = {};
       (yearScores || []).forEach(s => {
-        yearBy[s.subject_id] = yearBy[s.subject_id] || { name: s.subjects.name, byTerm: {}, sum: 0, count: 0 };
+        yearBy[s.subject_id] = yearBy[s.subject_id] || { name: s.subjects.name, byTerm: {} };
         yearBy[s.subject_id].byTerm[s.term] = Number(s.total || 0);
       });
-      Object.values(yearBy).forEach(y => {
-        Object.values(y.byTerm).forEach(t => { y.sum += t; y.count++; });
-      });
 
-      // Fill editor
+      // Editor fill
       document.getElementById("a-open").value = v(att && att.days_opened);
       document.getElementById("a-present").value = v(att && att.days_present);
       document.getElementById("a-absent").value = v(att && att.days_absent);
@@ -324,19 +353,25 @@
       document.getElementById("c-fees").value = v(summary && summary.next_term_fees);
       editor.hidden = false;
 
-      // Fill card
-      document.getElementById("r-title").textContent = term.toUpperCase() + " REPORT CARD";
+      // Card header
+      const className = classSelect.options[classSelect.selectedIndex].text;
       document.getElementById("r-name").textContent = student.full_name;
-      document.getElementById("r-class").textContent = classSelect.options[classSelect.selectedIndex].text;
+      document.getElementById("r-class").textContent = className;
+      document.getElementById("r-term").textContent = term;
+      document.getElementById("r-year").textContent = session;
       document.getElementById("r-adm").textContent = student.admission_number;
-      document.getElementById("r-session").textContent = session;
+      document.getElementById("r-fullname").textContent = student.full_name;
       document.getElementById("r-open").textContent = v(att && att.days_opened);
       document.getElementById("r-present").textContent = v(att && att.days_present);
       document.getElementById("r-absent").textContent = v(att && att.days_absent);
 
+      // Cognitive traits
       document.getElementById("r-rows").innerHTML = termScores.map(sc => {
-        const y = yearBy[sc.subject_id] || { byTerm: {}, sum: 0, count: 0 };
+        const y = yearBy[sc.subject_id] || { byTerm: {} };
         const t1 = y.byTerm["First Term"], t2 = y.byTerm["Second Term"], t3 = y.byTerm["Third Term"];
+        const yearTotal = [t1, t2, t3].filter(x => x !== undefined).reduce((a, b) => a + b, 0);
+        const yearCount = [t1, t2, t3].filter(x => x !== undefined).length;
+        const yearAvg = yearCount ? (yearTotal / yearCount).toFixed(1) : "";
         return `<tr>
           <td class="sub">${sc.subjects.name}</td>
           <td>${v(sc.first_assessment)}</td>
@@ -346,28 +381,33 @@
           <td>${v(posMap.get(sc.subject_id))}</td>
           <td>${v(classAvg.get(sc.subject_id))}</td>
           <td>${v(t1)}</td><td>${v(t2)}</td><td>${v(t3)}</td>
+          <td>${yearCount ? yearTotal : ""}</td>
+          <td>${yearAvg}</td>
+          <td></td>
+          <td></td>
         </tr>`;
       }).join("");
 
+      // Psychomotor and affective tables
+      document.getElementById("r-psy").innerHTML = traitTable(PSY, traitMap);
+      document.getElementById("r-aff").innerHTML = traitTable(AFF, traitMap);
+
+      // Totals and averages
       const termTotal = termScores.reduce((s, sc) => s + Number(sc.total || 0), 0);
       const termAvg = termScores.length ? (termTotal / termScores.length).toFixed(1) : "";
-      const cumTotal = Object.values(yearBy).reduce((s, y) => s + y.sum, 0);
-      const cumAvg = Object.values(yearBy).length ? (cumTotal / Object.values(yearBy).length).toFixed(1) : "";
-      document.getElementById("r-foot").innerHTML = `
-        <tr class="tot"><td class="sub">Termly total</td><td colspan="9">${termScores.length ? termTotal : ""}</td></tr>
-        <tr class="tot"><td class="sub">Termly average</td><td colspan="9">${termAvg}</td></tr>
-        <tr class="tot"><td class="sub">Cumulative total (session)</td><td colspan="9">${cumTotal || ""}</td></tr>
-        <tr class="tot"><td class="sub">Cumulative average (session)</td><td colspan="9">${cumAvg}</td></tr>`;
+      const cumTotal = Object.values(yearBy).reduce((s, y) => s + Object.values(y.byTerm).reduce((a, b) => a + b, 0), 0);
+      const cumSubjects = Object.values(yearBy).length;
+      const cumAvg = cumSubjects ? (cumTotal / cumSubjects).toFixed(1) : "";
       document.getElementById("r-total").textContent = termScores.length ? termTotal : "";
+      document.getElementById("r-cumtotal").textContent = cumTotal || "";
       document.getElementById("r-avg").textContent = termAvg;
+      document.getElementById("r-cumavg").textContent = cumAvg;
       document.getElementById("r-learners").textContent = v(learners);
       document.getElementById("r-pos").textContent = v(summary && summary.class_position);
+      document.getElementById("r-outof").textContent = v(learners);
+      document.getElementById("r-cumpos").textContent = "";
 
-      document.getElementById("r-psy").innerHTML = `<tr><th>Skill</th><th>Rating</th></tr>` +
-        PSY.map(t => `<tr><td class="sub">${t}</td><td>${v(traitMap.get(t))}</td></tr>`).join("");
-      document.getElementById("r-aff").innerHTML = `<tr><th>Trait</th><th>Rating</th></tr>` +
-        AFF.map(t => `<tr><td class="sub">${t}</td><td>${v(traitMap.get(t))}</td></tr>`).join("");
-
+      // Comments, auto-generated when none is saved
       const firstName = student.full_name.split(" ")[0];
       const formText = (summary && summary.form_master_comment) || autoFormComment(summary && summary.class_position, learners, firstName);
       const principalText = (summary && summary.principal_comment) || autoPrincipalComment(Number(termAvg));
