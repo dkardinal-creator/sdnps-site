@@ -84,6 +84,16 @@
   </section>
 
   <section class="panel" id="editor" hidden>
+    <h3>Student Details</h3>
+    <div class="grid">
+      <label>LGA <input id="d-lga"></label>
+      <label>Sex
+        <select id="d-sex"><option value="">-</option><option>Male</option><option>Female</option></select>
+      </label>
+      <label>Age <input type="number" id="d-age" min="1" max="30"></label>
+      <label>House <input id="d-house"></label>
+    </div>
+
     <h3>Attendance</h3>
     <div class="grid">
       <label>No. of days school opened <input type="number" id="a-open" min="0"></label>
@@ -118,7 +128,6 @@
       <div class="school">
         <h2>ST. DOMINIC'S NURSERY AND PRIMARY SCHOOL</h2>
         <p>Shachi, Terwase Agbadu, Makurdi</p>
-        <p>[School phone number]</p>
       </div>
       <div class="logo">LOGO</div>
     </div>
@@ -128,9 +137,9 @@
       <div class="info">
         <div><strong>Name:</strong> <span id="r-name"></span></div>
         <div><strong>Class:</strong> <span id="r-class"></span> &nbsp; <strong>Term:</strong> <span id="r-term"></span> &nbsp; <strong>Year:</strong> <span id="r-year"></span></div>
-        <div><strong>LGA:</strong> <span class="line"></span></div>
-        <div><strong>Sex:</strong> <span class="line" style="min-width:80px"></span> &nbsp; <strong>Age:</strong> <span class="line" style="min-width:60px"></span></div>
-        <div><strong>Admission No.:</strong> <span id="r-adm"></span> &nbsp; <strong>House:</strong> <span class="line" style="min-width:90px"></span></div>
+        <div><strong>LGA:</strong> <span id="r-lga"></span></div>
+        <div><strong>Sex:</strong> <span id="r-sex"></span> &nbsp; <strong>Age:</strong> <span id="r-age"></span></div>
+        <div><strong>Admission No.:</strong> <span id="r-adm"></span> &nbsp; <strong>House:</strong> <span id="r-house"></span></div>
       </div>
       <div>
         <div class="sec">1. ATTENDANCE</div>
@@ -297,7 +306,8 @@
       if (!studentId) { say("Pick a student first.", "err"); return; }
       say("Loading...");
 
-      const { data: student } = await db.from("students").select("full_name, admission_number").eq("id", studentId).single();
+      const { data: student } = await db.from("students").select("full_name, admission_number, lga, sex, age, house").eq("id", studentId).single();
+      const { data: classSubjects } = await db.from("class_subjects").select("subject_id, subjects(name)").eq("class_id", classId);
 
       const { data: termScores, error } = await db.from("scores")
         .select("id, subject_id, first_assessment, second_assessment, examination, total, subjects(name)")
@@ -339,6 +349,10 @@
       });
 
       // Editor fill
+      document.getElementById("d-lga").value = v(student.lga);
+      document.getElementById("d-sex").value = v(student.sex);
+      document.getElementById("d-age").value = v(student.age);
+      document.getElementById("d-house").value = v(student.house);
       document.getElementById("a-open").value = v(att && att.days_opened);
       document.getElementById("a-present").value = v(att && att.days_present);
       document.getElementById("a-absent").value = v(att && att.days_absent);
@@ -360,26 +374,36 @@
       document.getElementById("r-term").textContent = term;
       document.getElementById("r-year").textContent = session;
       document.getElementById("r-adm").textContent = student.admission_number;
+      document.getElementById("r-lga").textContent = v(student.lga);
+      document.getElementById("r-sex").textContent = v(student.sex);
+      document.getElementById("r-age").textContent = v(student.age);
+      document.getElementById("r-house").textContent = v(student.house);
       document.getElementById("r-fullname").textContent = student.full_name;
       document.getElementById("r-open").textContent = v(att && att.days_opened);
       document.getElementById("r-present").textContent = v(att && att.days_present);
       document.getElementById("r-absent").textContent = v(att && att.days_absent);
 
       // Cognitive traits
-      document.getElementById("r-rows").innerHTML = termScores.map(sc => {
-        const y = yearBy[sc.subject_id] || { byTerm: {} };
+      // Every agreed subject for this class, in the order they were set up (by subject id)
+      const scoreBy = new Map(termScores.map(sc => [sc.subject_id, sc]));
+      const subjectList = (classSubjects || [])
+        .map(cs => ({ id: cs.subject_id, name: cs.subjects.name }))
+        .sort((a, b) => a.id - b.id);
+      document.getElementById("r-rows").innerHTML = subjectList.map(sub => {
+        const sc = scoreBy.get(sub.id) || {};
+        const y = yearBy[sub.id] || { byTerm: {} };
         const t1 = y.byTerm["First Term"], t2 = y.byTerm["Second Term"], t3 = y.byTerm["Third Term"];
         const yearTotal = [t1, t2, t3].filter(x => x !== undefined).reduce((a, b) => a + b, 0);
         const yearCount = [t1, t2, t3].filter(x => x !== undefined).length;
         const yearAvg = yearCount ? (yearTotal / yearCount).toFixed(1) : "";
         return `<tr>
-          <td class="sub">${sc.subjects.name}</td>
+          <td class="sub">${sub.name}</td>
           <td>${v(sc.first_assessment)}</td>
           <td>${v(sc.second_assessment)}</td>
           <td>${v(sc.examination)}</td>
           <td><strong>${v(sc.total)}</strong></td>
-          <td>${v(posMap.get(sc.subject_id))}</td>
-          <td>${v(classAvg.get(sc.subject_id))}</td>
+          <td>${v(posMap.get(sub.id))}</td>
+          <td>${v(classAvg.get(sub.id))}</td>
           <td>${v(t1)}</td><td>${v(t2)}</td><td>${v(t3)}</td>
           <td>${yearCount ? yearTotal : ""}</td>
           <td>${yearAvg}</td>
@@ -431,6 +455,14 @@
       const term = termSelect.value;
       const session = sessionInput.value.trim();
       say("Saving...");
+
+      const { error: e0 } = await db.from("students").update({
+        lga: document.getElementById("d-lga").value.trim() || null,
+        sex: document.getElementById("d-sex").value || null,
+        age: num(document.getElementById("d-age").value),
+        house: document.getElementById("d-house").value.trim() || null
+      }).eq("id", studentId);
+      if (e0) { say("Student details not saved: " + e0.message, "err"); return; }
 
       const { error: e1 } = await db.from("student_attendance").upsert({
         student_id: studentId, term, session,
