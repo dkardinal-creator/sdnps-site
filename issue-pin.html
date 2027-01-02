@@ -25,7 +25,7 @@
     .pin-list{font-family:monospace}
     .print-bar{margin:12px 0}
     @media print{
-      header,.bulk > p,.bulk > button,.print-bar,#status,.note,label,#students-table,#bulk-section h2{display:none !important}
+      header,#bulk-section > p,.bulk > button,.print-bar,#status,.note,label,#students-table,#bulk-section h2{display:none !important}
       main{box-shadow:none;border:none;margin:0;padding:0}
       body{background:#fff}
       .pin-list th{background:#fff;color:#000}
@@ -51,6 +51,7 @@
 
   <label>Term
     <select id="pin-term">
+      <option value="">Choose a term</option>
       <option value="First Term">First Term</option>
       <option value="Second Term">Second Term</option>
       <option value="Third Term">Third Term</option>
@@ -76,6 +77,7 @@
       <div class="print-bar">
         <button type="button" id="print-btn">Print list</button>
       </div>
+      <p id="list-heading"></p>
       <table class="pin-list">
         <thead><tr><th>Admission No.</th><th>Name</th><th>PIN</th></tr></thead>
         <tbody id="bulk-body"></tbody>
@@ -117,7 +119,8 @@
       const btn = document.createElement("button");
       btn.textContent = "Issue PIN";
       btn.addEventListener("click", async () => {
-        if (!confirm("Issue a new PIN for " + st.full_name + "? Any old PIN will stop working.")) return;
+        if (!termValue()) { say("Choose a term first.", "err"); return; }
+        if (!confirm("Issue a new " + termValue() + " PIN for " + st.full_name + "? Any old PIN will stop working.")) return;
         btn.disabled = true;
         const { data: pin, error: pinErr } = await db.rpc("admin_issue_pin", { p_student: st.id, p_term: termValue(), p_session: SESSION });
         btn.disabled = false;
@@ -147,12 +150,14 @@
     const classId = Number(classSelect.value);
     const className = classSelect.options[classSelect.selectedIndex].textContent;
     if (!classId) return;
-    if (!confirm("Generate PINs for every learner in " + className + " who does not have one yet?")) return;
+    if (!termValue()) { say("Choose a term first.", "err"); return; }
+    if (!confirm("Generate " + termValue() + " PINs for every learner in " + className + " who does not have one yet?")) return;
     const btn = document.getElementById("bulk-btn");
     btn.disabled = true;
     const { data, error } = await db.rpc("admin_issue_pins_for_class", { p_class: classId, p_term: termValue(), p_session: SESSION });
     btn.disabled = false;
     if (error) { say(error.message, "err"); return; }
+    document.getElementById("list-heading").textContent = className + ", " + termValue() + " " + SESSION + " result PINs";
     const body = document.getElementById("bulk-body");
     body.textContent = "";
     for (const row of data || []) {
@@ -168,6 +173,13 @@
     say(data && data.length
       ? data.length + " PINs created for " + className + ". Print the list now; it will not be shown again."
       : "Every learner in " + className + " already has a PIN. Nothing was changed.", "ok");
+  });
+
+  document.getElementById("pin-term").addEventListener("change", () => {
+    document.getElementById("bulk-output").hidden = true;
+    document.getElementById("bulk-body").textContent = "";
+    loadStudents();
+    say("");
   });
 
   document.getElementById("print-btn").addEventListener("click", () => window.print());
