@@ -112,7 +112,8 @@
       <label>Sex
         <select id="d-sex"><option value="">-</option><option>Male</option><option>Female</option></select>
       </label>
-      <label>Age <input type="number" id="d-age" min="1" max="30"></label>
+      <label>Date of Birth <input type="date" id="d-dob"></label>
+      <label>Age (automatic) <input id="d-age" readonly></label>
       <label>House <input id="d-house"></label>
     </div>
 
@@ -158,8 +159,8 @@
         <div><strong>Class:</strong> <span id="r-class"></span> &nbsp; <strong>Term:</strong> <span id="r-term"></span> &nbsp; <strong>Year:</strong> <span id="r-year"></span></div>
         <div><strong>State of Origin:</strong> <span id="r-state"></span></div>
         <div><strong>LGA:</strong> <span id="r-lga"></span></div>
-        <div><strong>Sex:</strong> <span id="r-sex"></span> &nbsp; <strong>Age:</strong> <span id="r-age"></span></div>
-        <div><strong>Admission No.:</strong> <span id="r-adm"></span> &nbsp; <strong>House:</strong> <span id="r-house"></span></div>
+        <div><strong>Sex:</strong> <span id="r-sex"></span> &nbsp; <strong>Age:</strong> <span id="r-age"></span> &nbsp; <strong>House:</strong> <span id="r-house"></span></div>
+        <div><strong>Admission No.:</strong> <span id="r-adm"></span> &nbsp; <strong>Date of Birth:</strong> <span id="r-dob"></span></div>
       </div>
       <div>
         <div class="sec">1. ATTENDANCE</div>
@@ -309,6 +310,20 @@
       return head + rows;
     }
 
+    // Age worked out from the date of birth, as at today
+    function ageFrom(dob) {
+      if (!dob) return "";
+      const b = new Date(dob + "T00:00:00");
+      const t = new Date();
+      let a = t.getFullYear() - b.getFullYear();
+      const m = t.getMonth() - b.getMonth();
+      if (m < 0 || (m === 0 && t.getDate() < b.getDate())) a--;
+      return a >= 0 ? a : "";
+    }
+    document.getElementById("d-dob").addEventListener("input", e => {
+      document.getElementById("d-age").value = ageFrom(e.target.value);
+    });
+
     function recalcAbsent() {
       const o = num(document.getElementById("a-open").value);
       const p = num(document.getElementById("a-present").value);
@@ -351,7 +366,7 @@
       say("Loading...");
 
       const { data: student } = await db.from("students")
-        .select("full_name, admission_number, state_of_origin, lga, sex, age, house")
+        .select("full_name, admission_number, state_of_origin, lga, sex, date_of_birth, house")
         .eq("id", studentId).single();
 
       const { data: classSubjects } = await db.from("class_subjects").select("subject_id, subjects(name)").eq("class_id", classId);
@@ -392,6 +407,13 @@
       // Cumulative position shows only once every student in the class has all three terms entered
       const cumRank = (yearPos && yearPos.class_min_terms >= 3) ? yearPos.cumulative_position : null;
 
+      // Yearly position for every subject, shown once the whole class has all three terms
+      const { data: subjYearPos } = await db.from("class_subject_year_positions")
+        .select("subject_id, subject_year_position, class_min_terms")
+        .eq("student_id", studentId).eq("session", session);
+      const yearPosOn = (subjYearPos || []).length > 0 && Math.min(...subjYearPos.map(p => p.class_min_terms)) >= 3;
+      const yearPosMap = new Map((subjYearPos || []).map(p => [p.subject_id, p.subject_year_position]));
+
       const grouped = {};
       (classScores || []).forEach(s => { (grouped[s.subject_id] = grouped[s.subject_id] || []).push(Number(s.total || 0)); });
       const classAvg = new Map(Object.keys(grouped).map(k => {
@@ -417,7 +439,8 @@
       document.getElementById("d-state").value = v(student.state_of_origin);
       document.getElementById("d-lga").value = v(student.lga);
       document.getElementById("d-sex").value = v(student.sex);
-      document.getElementById("d-age").value = v(student.age);
+      document.getElementById("d-dob").value = v(student.date_of_birth);
+      document.getElementById("d-age").value = ageFrom(student.date_of_birth);
       document.getElementById("d-house").value = v(student.house);
       document.getElementById("a-open").value = v(att && att.days_opened);
       document.getElementById("a-present").value = v(att && att.days_present);
@@ -439,7 +462,8 @@
       document.getElementById("r-state").textContent = v(student.state_of_origin);
       document.getElementById("r-lga").textContent = v(student.lga);
       document.getElementById("r-sex").textContent = v(student.sex);
-      document.getElementById("r-age").textContent = v(student.age);
+      document.getElementById("r-age").textContent = ageFrom(student.date_of_birth);
+      document.getElementById("r-dob").textContent = v(student.date_of_birth);
       document.getElementById("r-house").textContent = v(student.house);
       document.getElementById("r-open").textContent = v(att && att.days_opened);
       document.getElementById("r-present").textContent = v(att && att.days_present);
@@ -464,7 +488,7 @@
           <td>${v(t1)}</td><td>${v(t2)}</td><td>${v(t3)}</td>
           <td>${yearCount ? yearTotal : ""}</td>
           <td>${yearAvg}</td>
-          <td></td>
+          <td>${yearPosOn ? v(yearPosMap.get(sub.id)) : ""}</td>
           <td></td>
         </tr>`;
       }).join("");
@@ -522,7 +546,7 @@
         state_of_origin: document.getElementById("d-state").value.trim() || null,
         lga: document.getElementById("d-lga").value.trim() || null,
         sex: document.getElementById("d-sex").value || null,
-        age: num(document.getElementById("d-age").value),
+        date_of_birth: document.getElementById("d-dob").value || null,
         house: document.getElementById("d-house").value.trim() || null
       }).eq("id", studentId);
       if (e0) { say("Student details not saved: " + e0.message, "err"); return; }
