@@ -21,6 +21,16 @@
     button:disabled{opacity:.5;cursor:wait}
     .pin{font-family:monospace;font-size:1.4em;letter-spacing:.2em;background:#fff8e1;border:2px solid #c9a227;border-radius:8px;padding:10px 16px;display:inline-block}
     .note{font-size:.9em;color:#4a5a6a}
+    .bulk{margin-top:32px;padding-top:16px;border-top:1px solid #b8dff2}
+    .pin-list{font-family:monospace}
+    .print-bar{margin:12px 0}
+    @media print{
+      header,.bulk > p,.bulk > button,.print-bar,#status,.note,label,#students-table,#bulk-section h2{display:none !important}
+      main{box-shadow:none;border:none;margin:0;padding:0}
+      body{background:#fff}
+      .pin-list th{background:#fff;color:#000}
+      .pin-list th,.pin-list td{border:1px solid #000}
+    }
     #status{margin-top:12px;min-height:1.4em}
     .err{color:#9b1c1c}.ok{color:#1d6a9e}
   </style>
@@ -49,6 +59,21 @@
   </table>
 
   <p id="status"></p>
+
+  <section class="bulk" id="bulk-section" hidden>
+    <h2>Whole class</h2>
+    <p class="note">Creates PINs for every learner in the class who does not have one yet. Learners who already have a PIN are left alone, so their parents keep working access. The list is shown once: print it before you leave this page.</p>
+    <button type="button" id="bulk-btn">Generate PINs for this class</button>
+    <div id="bulk-output" hidden>
+      <div class="print-bar">
+        <button type="button" id="print-btn">Print list</button>
+      </div>
+      <table class="pin-list">
+        <thead><tr><th>Admission No.</th><th>Name</th><th>PIN</th></tr></thead>
+        <tbody id="bulk-body"></tbody>
+      </table>
+    </div>
+  </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -101,7 +126,41 @@
     say(data.length ? "" : "No learners in this class yet.", "");
   }
 
-  classSelect.addEventListener("change", loadStudents);
+  classSelect.addEventListener("change", () => {
+    loadStudents();
+    document.getElementById("bulk-section").hidden = !classSelect.value;
+    document.getElementById("bulk-output").hidden = true;
+    document.getElementById("bulk-body").textContent = "";
+  });
+
+  document.getElementById("bulk-btn").addEventListener("click", async () => {
+    const classId = Number(classSelect.value);
+    const className = classSelect.options[classSelect.selectedIndex].textContent;
+    if (!classId) return;
+    if (!confirm("Generate PINs for every learner in " + className + " who does not have one yet?")) return;
+    const btn = document.getElementById("bulk-btn");
+    btn.disabled = true;
+    const { data, error } = await db.rpc("admin_issue_pins_for_class", { p_class: classId });
+    btn.disabled = false;
+    if (error) { say(error.message, "err"); return; }
+    const body = document.getElementById("bulk-body");
+    body.textContent = "";
+    for (const row of data || []) {
+      const tr = document.createElement("tr");
+      for (const v of [row.out_admission, row.out_name, row.out_pin]) {
+        const td = document.createElement("td");
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      body.appendChild(tr);
+    }
+    document.getElementById("bulk-output").hidden = false;
+    say(data && data.length
+      ? data.length + " PINs created for " + className + ". Print the list now; it will not be shown again."
+      : "Every learner in " + className + " already has a PIN. Nothing was changed.", "ok");
+  });
+
+  document.getElementById("print-btn").addEventListener("click", () => window.print());
 
   (async () => {
     const { data: { session } } = await db.auth.getSession();
