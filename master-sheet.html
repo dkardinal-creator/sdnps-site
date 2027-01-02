@@ -39,7 +39,7 @@
   <header>
     <h1>St. Dominic's: Master Sheet</h1>
     <div>
-      <a href="results.html">Results</a>
+      <a href="results.html" id="results-link">Results</a>
       <button id="signout">Sign Out</button>
     </div>
   </header>
@@ -84,21 +84,30 @@
 
     function say(text, cls) { statusEl.textContent = text; statusEl.className = cls || ""; }
 
-    async function requireAdmin() {
+    let canEdit = false;   // true for the administrator only
+
+    // Admin: every class, editable. Class teacher: their own class only, read only.
+    async function initAccess() {
       const { data: { session } } = await db.auth.getSession();
       if (!session) { location.href = "staff-login.html"; return false; }
       const { data: profile } = await db.from("profiles").select("role").eq("id", session.user.id).single();
-      if (!profile || profile.role !== "admin") {
-        say("Only the administrator can view the master sheet.", "err");
-        document.getElementById("load-btn").disabled = true;
-        return false;
+      if (profile && profile.role === "admin") {
+        canEdit = true;
+        const { data: classes } = await db.from("classes").select("id, name").order("id");
+        classSelect.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+        return true;
       }
-      return true;
-    }
-
-    async function loadClasses() {
-      const { data: classes } = await db.from("classes").select("id, name").order("id");
-      classSelect.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      if (profile && profile.role === "teacher") {
+        const { data: rows } = await db.from("teacher_assignments").select("class_id, classes(name)")
+          .eq("teacher_id", session.user.id).eq("role", "class");
+        if (!rows || !rows.length) { say("You are not assigned as a class teacher.", "err"); document.getElementById("load-btn").disabled = true; return false; }
+        classSelect.innerHTML = rows.map(r => `<option value="${r.class_id}">${r.classes.name}</option>`).join("");
+        document.getElementById("results-link").hidden = true;
+        return true;
+      }
+      say("You do not have access to the master sheet.", "err");
+      document.getElementById("load-btn").disabled = true;
+      return false;
     }
 
     async function showSheet() {
@@ -140,6 +149,8 @@
         const cells = subjects.map(sub => {
           const key = st.id + "-" + sub.id;
           const sc = scoreMap.get(key) || {};
+          if (!canEdit) return `<td>${v(sc.first_assessment)}</td><td>${v(sc.second_assessment)}</td><td>${v(sc.examination)}</td>` +
+                 `<td class="tot">${v(sc.total)}</td><td class="pos">${v(posMap.get(key))}</td>`;
           return `<td><input type="number" min="0" max="20" step="0.5" class="f" data-key="${key}" value="${v(sc.first_assessment)}"></td>` +
                  `<td><input type="number" min="0" max="20" step="0.5" class="s" data-key="${key}" value="${v(sc.second_assessment)}"></td>` +
                  `<td><input type="number" min="0" max="60" step="0.5" class="e" data-key="${key}" value="${v(sc.examination)}"></td>` +
@@ -149,7 +160,7 @@
       }).join("");
 
       sheet.hidden = !students || students.length === 0;
-      saveBtn.hidden = sheet.hidden;
+      saveBtn.hidden = sheet.hidden || !canEdit;
       say(students && students.length ? "" : "No students in this class yet.");
     }
 
@@ -194,7 +205,7 @@
     });
 
     (async () => {
-      if (await requireAdmin()) await loadClasses();
+      await initAccess();
     })();
   </script>
 </body>

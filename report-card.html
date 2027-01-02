@@ -538,6 +538,14 @@
       document.getElementById("r-nextterm").textContent = v(classInfo && classInfo.next_term_begins);
       document.getElementById("r-fees").textContent = v(classInfo && classInfo.next_term_fees);
 
+      // The final result needs Term Ends and Next Term Begins for this class
+      if (!classInfo || !classInfo.term_ends || !classInfo.next_term_begins) {
+        card.hidden = true;
+        printBtn.hidden = true;
+        say("Term Ends and Next Term Begins must be entered in Class Details before the final result can be produced.", "err");
+        return;
+      }
+
       // The report card is generated only once attendance has been entered
       if (!att || att.days_opened == null || att.days_present == null) {
         card.hidden = true;

@@ -62,7 +62,7 @@
     </section>
 
     <section class="panel">
-      <h3>Class Details (complete these first, they apply to the whole class)</h3>
+      <h3>Class Details (apply to the whole class; term ends and next term begins are needed before the final result)</h3>
       <div class="grid">
         <label>Class Teacher's Name <input id="k-teacher"></label>
         <label>Head Teacher's Name <input id="k-head"></label>
@@ -80,12 +80,12 @@
       <div id="missing" class="err" style="margin-top:10px"></div>
       <button class="btn gold" id="submit-class-btn">Submit Class</button>
       <p class="hint" id="submitted-note"></p>
-      <p class="hint"><a href="add-learner.html" id="add-learner-link">Add a new learner to this class</a></p>
+      <p class="hint"><a href="add-learner.html" id="add-learner-link">Add a new learner to this class</a> &nbsp;|&nbsp; <a href="master-sheet.html">View the Master Sheet</a></p>
     </section>
 
     <section class="panel" id="learner-panel" hidden>
       <h3 id="learner-title"></h3>
-      <p class="hint">Details, attendance, ratings and comments are saved together for this learner. Class details must be complete before you save a learner.</p>
+      <p class="hint">Details, attendance, ratings and comments are saved together for this learner. Every required item must be complete before the learner can be saved.</p>
       <div class="grid">
         <label>Surname <input id="d-surname"></label>
         <label>First Name <input id="d-first"></label>
@@ -209,7 +209,6 @@
     // Each learner must have sex, date of birth, attendance and all 19 ratings before the class can be submitted
     async function submitClass() {
       $("missing").textContent = "";
-      if (!checkClassDetails()) { say("Fill in and save every class detail before submitting.", "err"); return; }
       if (!learners.length) { say("There are no learners in this class.", "err"); return; }
       say("Checking the class...");
       const ids = learners.map(s => s.id);
@@ -302,7 +301,7 @@
       $("c-honours").value = v(summary && summary.honours);
       $("c-cocurricular").value = v(summary && summary.co_curricular);
       $("learner-panel").hidden = false;
-      say(checkClassDetails() ? "" : "Save the class details above before saving a learner.", checkClassDetails() ? "" : "err");
+      say("");
     }
 
     $("class-save-btn").addEventListener("click", async () => {
@@ -334,7 +333,6 @@
 
     $("save-learner-btn").addEventListener("click", async () => {
       if (!currentId) return;
-      if (!checkClassDetails()) { say("Fill in and save the class details first.", "err"); return; }
       const missing = learnerMissingFromForm();
       if (missing.length) {
         $("missing").textContent = "This learner cannot be saved until these are complete: " + missing.join(", ") + ".";
