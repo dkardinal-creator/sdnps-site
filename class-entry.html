@@ -222,8 +222,11 @@
       const problems = [];
       learners.forEach(s => {
         const miss = [];
+        if (!s.state_of_origin) miss.push("state of origin");
+        if (!s.lga) miss.push("LGA");
         if (!s.sex) miss.push("sex");
         if (!s.date_of_birth) miss.push("date of birth");
+        if (!s.house) miss.push("house");
         const a = attBy.get(s.id);
         if (!a || a.days_opened === null || a.days_present === null) miss.push("attendance");
         if ((ratedBy.get(s.id) || 0) < needed) miss.push("ratings");
@@ -303,9 +306,30 @@
       say("Class details saved for the whole class.", "ok");
     });
 
+    // A learner is saved only when every required item is filled in
+    function learnerMissingFromForm() {
+      const miss = [];
+      if (!$("d-state").value.trim()) miss.push("state of origin");
+      if (!$("d-lga").value.trim()) miss.push("LGA");
+      if (!$("d-sex").value) miss.push("sex");
+      if (!$("d-dob").value) miss.push("date of birth");
+      if (!$("d-house").value.trim()) miss.push("house");
+      if ($("a-open").value === "" || $("a-present").value === "") miss.push("attendance");
+      const rated = [...PSY, ...AFF].filter(t => ratings.get(t) !== undefined && ratings.get(t) !== null).length;
+      if (rated < PSY.length + AFF.length) miss.push(`ratings (${rated} of ${PSY.length + AFF.length} chosen)`);
+      return miss;
+    }
+
     $("save-learner-btn").addEventListener("click", async () => {
       if (!currentId) return;
       if (!checkClassDetails()) { say("Fill in and save the class details first.", "err"); return; }
+      const missing = learnerMissingFromForm();
+      if (missing.length) {
+        $("missing").textContent = "This learner cannot be saved until these are complete: " + missing.join(", ") + ".";
+        say("Learner not saved: details are incomplete.", "err");
+        return;
+      }
+      $("missing").textContent = "";
       const term = termSelect.value, session = sessionInput.value.trim();
       say("Saving...");
 
