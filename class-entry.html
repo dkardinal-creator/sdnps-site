@@ -86,6 +86,9 @@
       <h3 id="learner-title"></h3>
       <p class="hint">Details, attendance, ratings and comments are saved together for this learner. Class details must be complete before you save a learner.</p>
       <div class="grid">
+        <label>Surname <input id="d-surname"></label>
+        <label>First Name <input id="d-first"></label>
+        <label>Other Name <input id="d-other"></label>
         <label>State of Origin <input id="d-state"></label>
         <label>LGA <input id="d-lga"></label>
         <label>Sex
@@ -222,6 +225,8 @@
       const problems = [];
       learners.forEach(s => {
         const miss = [];
+        if (!s.surname) miss.push("surname");
+        if (!s.first_name) miss.push("first name");
         if (!s.state_of_origin) miss.push("state of origin");
         if (!s.lga) miss.push("LGA");
         if (!s.sex) miss.push("sex");
@@ -250,8 +255,8 @@
 
     async function loadLearners() {
       const { data } = await db.from("students")
-        .select("id, full_name, admission_number, state_of_origin, lga, sex, date_of_birth, house")
-        .eq("class_id", Number(classSelect.value)).order("surname").order("full_name");
+        .select("id, full_name, surname, first_name, other_name, admission_number, state_of_origin, lga, sex, date_of_birth, house")
+        .eq("class_id", Number(classSelect.value)).order("surname").order("first_name").order("other_name");
       learners = data || [];
       $("learners").innerHTML = learners.map(s =>
         `<button type="button" data-id="${s.id}">${s.full_name}</button>`).join("") || "<span>No learners in this class.</span>";
@@ -276,6 +281,9 @@
       const { data: summary } = await db.from("student_results_summary").select("*").eq("student_id", id).maybeSingle();
 
       $("learner-title").textContent = s.full_name + " (" + s.admission_number + ")";
+      $("d-surname").value = v(s.surname);
+      $("d-first").value = v(s.first_name);
+      $("d-other").value = v(s.other_name);
       $("d-state").value = v(s.state_of_origin);
       $("d-lga").value = v(s.lga);
       $("d-sex").value = v(s.sex);
@@ -309,6 +317,8 @@
     // A learner is saved only when every required item is filled in
     function learnerMissingFromForm() {
       const miss = [];
+      if (!$("d-surname").value.trim()) miss.push("surname");
+      if (!$("d-first").value.trim()) miss.push("first name");
       if (!$("d-state").value.trim()) miss.push("state of origin");
       if (!$("d-lga").value.trim()) miss.push("LGA");
       if (!$("d-sex").value) miss.push("sex");
@@ -334,6 +344,9 @@
       say("Saving...");
 
       const { error: e0 } = await db.from("students").update({
+        surname: $("d-surname").value.trim() || null,
+        first_name: $("d-first").value.trim() || null,
+        other_name: $("d-other").value.trim() || null,
         state_of_origin: $("d-state").value.trim() || null,
         lga: $("d-lga").value.trim() || null,
         sex: $("d-sex").value || null,

@@ -107,6 +107,9 @@
   <section class="panel" id="editor" hidden>
     <h3>Student Details</h3>
     <div class="grid">
+      <label>Surname <input id="d-surname"></label>
+      <label>First Name <input id="d-first"></label>
+      <label>Other Name <input id="d-other"></label>
       <label>State of Origin <input id="d-state"></label>
       <label>LGA <input id="d-lga"></label>
       <label>Sex
@@ -352,7 +355,7 @@
 
     async function loadStudents() {
       const { data: students } = await db.from("students")
-        .select("id, full_name").eq("class_id", Number(classSelect.value)).order("surname").order("full_name");
+        .select("id, full_name").eq("class_id", Number(classSelect.value)).order("surname").order("first_name").order("other_name");
       studentSelect.innerHTML = (students || []).map(s => `<option value="${s.id}">${s.full_name}</option>`).join("");
     }
     classSelect.addEventListener("change", loadStudents);
@@ -366,7 +369,7 @@
       say("Loading...");
 
       const { data: student } = await db.from("students")
-        .select("full_name, admission_number, state_of_origin, lga, sex, date_of_birth, house")
+        .select("full_name, surname, first_name, other_name, admission_number, state_of_origin, lga, sex, date_of_birth, house")
         .eq("id", studentId).single();
 
       const { data: classSubjects } = await db.from("class_subjects").select("subject_id, subjects(name)").eq("class_id", classId);
@@ -438,6 +441,9 @@
       const absent = (att && att.days_opened != null && att.days_present != null) ? Math.max(att.days_opened - att.days_present, 0) : "";
 
       // Editor fill
+      document.getElementById("d-surname").value = v(student.surname);
+      document.getElementById("d-first").value = v(student.first_name);
+      document.getElementById("d-other").value = v(student.other_name);
       document.getElementById("d-state").value = v(student.state_of_origin);
       document.getElementById("d-lga").value = v(student.lga);
       document.getElementById("d-sex").value = v(student.sex);
@@ -553,6 +559,9 @@
       say("Saving...");
 
       const { error: e0 } = await db.from("students").update({
+        surname: document.getElementById("d-surname").value.trim() || null,
+        first_name: document.getElementById("d-first").value.trim() || null,
+        other_name: document.getElementById("d-other").value.trim() || null,
         state_of_origin: document.getElementById("d-state").value.trim() || null,
         lga: document.getElementById("d-lga").value.trim() || null,
         sex: document.getElementById("d-sex").value || null,
