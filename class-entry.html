@@ -77,6 +77,9 @@
       <h3>Learners</h3>
       <p class="hint" id="progress"></p>
       <div class="learners" id="learners"></div>
+      <div id="missing" class="err" style="margin-top:10px"></div>
+      <button class="btn gold" id="submit-class-btn">Submit Class</button>
+      <p class="hint" id="submitted-note"></p>
     </section>
 
     <section class="panel" id="learner-panel" hidden>
@@ -193,8 +196,54 @@
       $("k-termends").value = v(info && info.term_ends);
       $("k-nextterm").value = v(info && info.next_term_begins);
       $("k-fees").value = v(info && info.next_term_fees);
+      $("submitted-note").textContent = info && info.submitted_at
+        ? "Class submitted on " + new Date(info.submitted_at).toLocaleString() + ". Any change needs resubmitting."
+        : "This class has not been submitted yet for this term.";
       checkClassDetails();
     }
+
+    // Each learner must have sex, date of birth, attendance and all 19 ratings before the class can be submitted
+    async function submitClass() {
+      $("missing").textContent = "";
+      if (!checkClassDetails()) { say("Fill in and save every class detail before submitting.", "err"); return; }
+      if (!learners.length) { say("There are no learners in this class.", "err"); return; }
+      say("Checking the class...");
+      const ids = learners.map(s => s.id);
+      const term = termSelect.value, session = sessionInput.value.trim();
+      const { data: atts } = await db.from("student_attendance").select("student_id, days_opened, days_present")
+        .in("student_id", ids).eq("term", term).eq("session", session);
+      const { data: trs } = await db.from("student_traits").select("student_id, rating")
+        .in("student_id", ids).eq("term", term).eq("session", session);
+      const attBy = new Map((atts || []).map(a => [a.student_id, a]));
+      const ratedBy = new Map();
+      (trs || []).forEach(t => { if (t.rating !== null) ratedBy.set(t.student_id, (ratedBy.get(t.student_id) || 0) + 1); });
+      const needed = PSY.length + AFF.length;
+
+      const problems = [];
+      learners.forEach(s => {
+        const miss = [];
+        if (!s.sex) miss.push("sex");
+        if (!s.date_of_birth) miss.push("date of birth");
+        const a = attBy.get(s.id);
+        if (!a || a.days_opened === null || a.days_present === null) miss.push("attendance");
+        if ((ratedBy.get(s.id) || 0) < needed) miss.push("ratings");
+        if (miss.length) problems.push(`${s.full_name}: ${miss.join(", ")}`);
+      });
+      if (problems.length) {
+        $("missing").innerHTML = "<strong>Not yet complete:</strong><br>" + problems.map(p => "• " + p).join("<br>");
+        say("The class cannot be submitted until every learner is complete.", "err");
+        return;
+      }
+
+      const { error } = await db.from("class_term_settings").upsert({
+        class_id: Number(classSelect.value), term, session,
+        ...classDetailsValues(), submitted_at: new Date().toISOString()
+      });
+      if (error) { say("Submission not saved: " + error.message, "err"); return; }
+      say("Class submitted. All learners are complete.", "ok");
+      await loadClassDetails();
+    }
+    $("submit-class-btn").addEventListener("click", submitClass);
 
     async function loadLearners() {
       const { data } = await db.from("students")
@@ -247,9 +296,10 @@
       if (!checkClassDetails()) { say("Fill in every class detail before saving.", "err"); return; }
       const { error } = await db.from("class_term_settings").upsert({
         class_id: Number(classSelect.value), term: termSelect.value, session: sessionInput.value.trim(),
-        ...classDetailsValues()
+        ...classDetailsValues(), submitted_at: null
       });
       if (error) { say("Class details not saved: " + error.message, "err"); return; }
+      await loadClassDetails();
       say("Class details saved for the whole class.", "ok");
     });
 
@@ -290,6 +340,10 @@
       });
       if (e3) { say("Comments not saved: " + e3.message, "err"); return; }
 
+      // Any change means the class must be submitted again
+      await db.from("class_term_settings").update({ submitted_at: null })
+        .eq("class_id", Number(classSelect.value)).eq("term", term).eq("session", session);
+      await loadClassDetails();
       await loadLearners();
       document.querySelector(`#learners button[data-id="${currentId}"]`)?.classList.add("on");
       say("Learner saved.", "ok");
