@@ -81,6 +81,7 @@
     const tbody = table.querySelector("tbody");
     const saveBtn = document.getElementById("save-btn");
     let students = [];
+    let myAssignments = null;   // set for a subject teacher: their class and subject pairs
 
     function say(text, cls) { statusEl.textContent = text; statusEl.className = cls || ""; }
 
@@ -92,12 +93,42 @@
       return profile;
     }
 
-    async function loadSetup() {
-      const { data: classes } = await db.from("classes").select("id, name").order("id");
-      classSelect.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
-      const { data: subjects } = await db.from("subjects").select("id, name").order("name");
-      subjectSelect.innerHTML = subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+    // Administrator: every class and subject. Subject teacher: only their own assignments.
+    async function loadSetup(profile) {
+      if (profile.role === "admin") {
+        const { data: classes } = await db.from("classes").select("id, name").order("id");
+        classSelect.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+        const { data: subjects } = await db.from("subjects").select("id, name").order("name");
+        subjectSelect.innerHTML = subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+        return;
+      }
+      const { data: { session } } = await db.auth.getSession();
+      const { data: rows, error } = await db.from("teacher_assignments")
+        .select("class_id, subject_id, classes(name), subjects(name)")
+        .eq("teacher_id", session.user.id).eq("role", "subject");
+      if (error) { say("Could not load your subjects: " + error.message, "err"); return; }
+      myAssignments = rows || [];
+      const classMap = new Map(myAssignments.map(r => [r.class_id, r.classes.name]));
+      if (!classMap.size) {
+        say("You have no subjects assigned yet. Ask the administrator.", "err");
+        document.getElementById("load-btn").disabled = true;
+        return;
+      }
+      classSelect.innerHTML = [...classMap].sort((a, b) => a[0] - b[0])
+        .map(([id, name]) => `<option value="${id}">${name}</option>`).join("");
+      fillSubjects();
     }
+
+    // For a subject teacher, the subject list follows the class chosen
+    function fillSubjects() {
+      if (!myAssignments) return;
+      const cid = Number(classSelect.value);
+      const subs = myAssignments.filter(r => r.class_id === cid)
+        .map(r => ({ id: r.subject_id, name: r.subjects.name }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      subjectSelect.innerHTML = subs.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+    }
+    classSelect.addEventListener("change", fillSubjects);
 
     document.getElementById("load-btn").addEventListener("click", async () => {
       say("Loading students...");
@@ -150,7 +181,7 @@
 
     (async () => {
       const profile = await requireStaff();
-      if (profile) await loadSetup();
+      if (profile) await loadSetup(profile);
     })();
   </script>
 </body>
