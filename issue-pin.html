@@ -47,7 +47,15 @@
 
 <main>
   <h2>Issue a PIN for a learner</h2>
-  <p class="note">Give the PIN to the parent when fees are paid. It is shown once. Issuing a new PIN cancels the old one. A PIN opens only this learner's result.</p>
+  <p class="note">Give the PIN to the parent when fees are paid. It is shown once. Issuing a new PIN cancels the old one. A PIN opens only this learner's result for the term chosen above. Each term needs its own PIN.</p>
+
+  <label>Term
+    <select id="pin-term">
+      <option value="First Term">First Term</option>
+      <option value="Second Term">Second Term</option>
+      <option value="Third Term">Third Term</option>
+    </select>
+  </label>
 
   <label>Class
     <select id="class-select"></select>
@@ -80,6 +88,8 @@
 <script>
   const db = supabase.createClient("https://tybtjdvdxguwpspowuqg.supabase.co", "sb_publishable_ZQxjJOyRzeNrUGw6qiv6qw_jTDi3cda");
   const statusEl = document.getElementById("status");
+  const SESSION = "2026/2027";
+  function termValue() { return document.getElementById("pin-term").value; }
   const classSelect = document.getElementById("class-select");
   const tbody = document.getElementById("students-body");
 
@@ -109,7 +119,7 @@
       btn.addEventListener("click", async () => {
         if (!confirm("Issue a new PIN for " + st.full_name + "? Any old PIN will stop working.")) return;
         btn.disabled = true;
-        const { data: pin, error: pinErr } = await db.rpc("admin_issue_pin", { p_student: st.id });
+        const { data: pin, error: pinErr } = await db.rpc("admin_issue_pin", { p_student: st.id, p_term: termValue(), p_session: SESSION });
         btn.disabled = false;
         if (pinErr) { say(pinErr.message, "err"); return; }
         td3.textContent = "";
@@ -140,7 +150,7 @@
     if (!confirm("Generate PINs for every learner in " + className + " who does not have one yet?")) return;
     const btn = document.getElementById("bulk-btn");
     btn.disabled = true;
-    const { data, error } = await db.rpc("admin_issue_pins_for_class", { p_class: classId });
+    const { data, error } = await db.rpc("admin_issue_pins_for_class", { p_class: classId, p_term: termValue(), p_session: SESSION });
     btn.disabled = false;
     if (error) { say(error.message, "err"); return; }
     const body = document.getElementById("bulk-body");
