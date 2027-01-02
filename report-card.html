@@ -40,7 +40,10 @@
     .title{text-align:center;font-weight:bold;text-decoration:underline;margin:4px 0 8px;font-size:13px}
     .topgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .sec{font-weight:bold;text-decoration:underline;margin:8px 0 4px;font-size:12px}
-    .traitgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+    .traitgrid{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
+    @media(min-width:640px){.traitgrid{grid-template-columns:1fr 2fr}}
+    .aff2{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
+    @media(min-width:640px){.aff2{grid-template-columns:1fr 1fr}}
     .info div{margin:3px 0;font-size:12px}
     table.rc{width:100%;border-collapse:collapse;font-size:11px}
     table.rc th,table.rc td{border:1px solid #111;padding:2px 3px;text-align:center;vertical-align:middle}
@@ -203,7 +206,10 @@
       </div>
       <div>
         <div class="sec" style="margin-top:8px">4. AFFECTIVE TRAIT</div>
-        <table class="rc" id="r-aff"></table>
+        <div class="aff2">
+          <table class="rc" id="r-aff"></table>
+          <table class="rc" id="r-aff2"></table>
+        </div>
       </div>
     </div>
 
@@ -455,7 +461,9 @@
 
       // Psychomotor and affective tables
       document.getElementById("r-psy").innerHTML = traitTable(PSY, traitMap);
-      document.getElementById("r-aff").innerHTML = traitTable(AFF, traitMap);
+      const half = Math.ceil(AFF.length / 2);
+      document.getElementById("r-aff").innerHTML = traitTable(AFF.slice(0, half), traitMap);
+      document.getElementById("r-aff2").innerHTML = traitTable(AFF.slice(half), traitMap);
 
       // Totals and averages
       const yearSubjects = Object.values(yearBy);
