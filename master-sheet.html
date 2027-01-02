@@ -137,12 +137,24 @@
         .select("student_id, subject_id, subject_position")
         .eq("class_id", classId).eq("term", term).eq("session", session);
 
+      const { data: classPos } = await db.from("class_term_positions")
+        .select("student_id, class_position")
+        .eq("class_id", classId).eq("term", term).eq("session", session);
+      const posByStudent = new Map((classPos || []).map(p => [p.student_id, p.class_position]));
+
       const scoreMap = new Map((scores || []).map(s => [s.student_id + "-" + s.subject_id, s]));
+      const totalsByStudent = new Map();
+      for (const s of scores || []) {
+        if (s.total === null || s.total === undefined) continue;
+        const t = totalsByStudent.get(s.student_id) || { sum: 0, count: 0 };
+        t.sum += Number(s.total); t.count += 1;
+        totalsByStudent.set(s.student_id, t);
+      }
       const posMap = new Map((positions || []).map(p => [p.student_id + "-" + p.subject_id, p.subject_position]));
       const v = x => (x === null || x === undefined ? "" : x);
 
       head1.innerHTML = `<tr><th class="name">Name</th><th class="adm">Admission No.</th>` +
-        subjects.map(s => `<th class="subj" colspan="5">${s.name}</th>`).join("") + `</tr><tr><th class="name"></th><th class="adm"></th>` +
+        subjects.map(s => `<th class="subj" colspan="5">${s.name}</th>`).join("") + `<th rowspan="2">Average</th><th rowspan="2">Position</th></tr><tr><th class="name"></th><th class="adm"></th>` +
         subjects.map(() => `<th>1st /20</th><th>2nd /20</th><th>Exam /60</th><th>Total /100</th><th>P</th>`).join("") + `</tr>`;
 
       tbody.innerHTML = (students || []).map(st => {
@@ -156,7 +168,10 @@
                  `<td><input type="number" min="0" max="60" step="0.5" class="e" data-key="${key}" value="${v(sc.examination)}"></td>` +
                  `<td class="tot">${v(sc.total)}</td><td class="pos">${v(posMap.get(key))}</td>`;
         }).join("");
-        return `<tr data-student="${st.id}" data-subject-ids="${subjects.map(s => s.id).join(",")}"><td class="name">${st.full_name}</td><td class="adm">${v(st.admission_number)}</td>${cells}</tr>`;
+        const t = totalsByStudent.get(st.id);
+        const avg = t ? (t.sum / t.count).toFixed(1) : "";
+        const pos = v(posByStudent.get(st.id));
+        return `<tr data-student="${st.id}" data-subject-ids="${subjects.map(s => s.id).join(",")}"><td class="name">${st.full_name}</td><td class="adm">${v(st.admission_number)}</td>${cells}<td class="tot">${avg}</td><td class="pos">${pos}</td></tr>`;
       }).join("");
 
       sheet.hidden = !students || students.length === 0;
