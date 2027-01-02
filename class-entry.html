@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Class Teacher Entry - St. Dominic's</title>
+  <style>
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef7fc;color:#111;font-size:14px}
+    header{background:#0f1b3d;color:#fff;padding:14px 20px;border-bottom:3px solid #c9a227;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+    header h1{margin:0;font-size:1.05em;font-weight:normal}
+    header a{color:#ffd166;text-decoration:none;margin-right:12px}
+    #signout{background:transparent;color:#fff;border:1px solid #c9a227;border-radius:6px;padding:6px 12px;cursor:pointer}
+    main{max-width:900px;margin:16px auto;padding:0 14px}
+    .panel{background:#fff;border:1px solid #b8dff2;border-radius:10px;padding:14px;margin-bottom:14px}
+    .panel h3{margin:2px 0 10px;color:#1d6a9e;font-weight:normal;border-bottom:1px solid #c9a227;padding-bottom:4px}
+    .grid{display:grid;gap:8px;grid-template-columns:1fr}
+    @media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}
+    label{font-size:.85em;display:grid;gap:3px}
+    select,input,textarea,button{padding:8px;font-size:.95em;border:1px solid #b8dff2;border-radius:5px;width:100%;box-sizing:border-box;font-family:inherit}
+    input[readonly]{background:#f2f6f9}
+    textarea{min-height:48px}
+    .btn{background:#1d6a9e;color:#fff;border:none;font-weight:bold;cursor:pointer;padding:10px 16px;width:auto;border-radius:6px;margin-top:10px}
+    .btn.gold{background:#c9a227;color:#0f1b3d}
+    .learners{display:flex;flex-wrap:wrap;gap:8px}
+    .learners button{width:auto;background:#fff;color:#0f1b3d;cursor:pointer;padding:8px 12px}
+    .learners button.on{background:#0f1b3d;color:#fff}
+    .rate{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.9em;padding:4px 0}
+    .rate .nums{display:flex;gap:6px}
+    .rate button{width:34px;height:34px;padding:0;border:1px solid #0f1b3d;border-radius:50%;background:#fff;color:#0f1b3d;font-weight:bold;cursor:pointer}
+    .rate button.on{background:#0f1b3d;color:#fff}
+    .traits{display:grid;grid-template-columns:1fr;gap:4px 14px}
+    @media(min-width:640px){.traits{grid-template-columns:1fr 1fr}}
+    #status{max-width:900px;margin:10px auto;padding:0 14px;min-height:1.4em}
+    .err{color:#9b1c1c}.ok{color:#1d6a9e}
+    .hint{color:#555;font-size:.9em;margin:4px 0 8px}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>St. Dominic's: Class Teacher Entry</h1>
+    <div>
+      <a href="teacher-home.html">Back</a>
+      <button id="signout">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h3>Class, Term and Session</h3>
+      <div class="grid">
+        <label>Class <select id="class-select"></select></label>
+        <label>Term
+          <select id="term-select">
+            <option>First Term</option>
+            <option>Second Term</option>
+            <option>Third Term</option>
+          </select>
+        </label>
+        <label>Session <input id="session-input" value="2026/2027"></label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>Class Details (complete these first, they apply to the whole class)</h3>
+      <div class="grid">
+        <label>Class Teacher's Name <input id="k-teacher"></label>
+        <label>Head Teacher's Name <input id="k-head"></label>
+        <label>Term ends <input id="k-termends"></label>
+        <label>Next term begins <input id="k-nextterm"></label>
+        <label>School fees next term <input id="k-fees"></label>
+      </div>
+      <button class="btn gold" id="class-save-btn">Save Class Details</button>
+    </section>
+
+    <section class="panel">
+      <h3>Learners</h3>
+      <p class="hint" id="progress"></p>
+      <div class="learners" id="learners"></div>
+    </section>
+
+    <section class="panel" id="learner-panel" hidden>
+      <h3 id="learner-title"></h3>
+      <p class="hint">Details, attendance, ratings and comments are saved together for this learner. Class details must be complete before you save a learner.</p>
+      <div class="grid">
+        <label>State of Origin <input id="d-state"></label>
+        <label>LGA <input id="d-lga"></label>
+        <label>Sex
+          <select id="d-sex"><option value="">-</option><option>Male</option><option>Female</option></select>
+        </label>
+        <label>Date of Birth <input type="date" id="d-dob"></label>
+        <label>Age (automatic) <input id="d-age" readonly></label>
+        <label>House <input id="d-house"></label>
+      </div>
+
+      <h3 style="margin-top:14px">Attendance</h3>
+      <div class="grid">
+        <label>No. of days school opened <input type="number" id="a-open" min="0"></label>
+        <label>No. of days present <input type="number" id="a-present" min="0"></label>
+        <label>No. of days absent (automatic) <input id="a-absent" readonly></label>
+      </div>
+
+      <h3 style="margin-top:14px">Psychomotor Skills (1 to 5)</h3>
+      <div class="traits" id="psy-traits"></div>
+
+      <h3 style="margin-top:14px">Affective Traits (1 to 5)</h3>
+      <div class="traits" id="aff-traits"></div>
+
+      <h3 style="margin-top:14px">Comments</h3>
+      <div class="grid">
+        <label>Class Teacher's Comment <textarea id="c-form"></textarea></label>
+        <label>School honours and prizes won <input id="c-honours"></label>
+        <label>Co-curricular activities <input id="c-cocurricular"></label>
+      </div>
+      <button class="btn" id="save-learner-btn">Save Learner</button>
+    </section>
+  </main>
+  <p id="status"></p>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const db = supabase.createClient("https://tybtjdvdxguwpspowuqg.supabase.co", "sb_publishable_ZQxjJOyRzeNrUGw6qiv6qw_jTDi3cda");
+    const statusEl = document.getElementById("status");
+    const classSelect = document.getElementById("class-select");
+    const termSelect = document.getElementById("term-select");
+    const sessionInput = document.getElementById("session-input");
+    const PSY = ["Hand Writing", "Verbal Fluency", "Games", "Handling Tools", "Drawing and Painting", "Musical Skills"];
+    const AFF = ["Punctuality", "Neatness", "Politeness", "Honesty", "Co-operation with others", "Leadership", "Relationship with other pupils", "Relationship with Staff", "Reliability", "Attitude to school work", "Attentiveness", "Perseverance", "Self Control"];
+    const CLASS_FIELDS = ["k-teacher", "k-head", "k-termends", "k-nextterm", "k-fees"];
+
+    let learners = [];          // students in the selected class
+    let currentId = null;       // learner being edited
+    let ratings = new Map();    // trait -> rating for the learner being edited
+    let classDetailsComplete = false;
+
+    function say(text, cls) { statusEl.textContent = text; statusEl.className = cls || ""; }
+    const v = x => (x === null || x === undefined ? "" : x);
+    const num = x => (x === "" || x === null || x === undefined ? null : Number(x));
+    const $ = id => document.getElementById(id);
+
+    function ageFrom(dob) {
+      if (!dob) return "";
+      const b = new Date(dob + "T00:00:00"), t = new Date();
+      let a = t.getFullYear() - b.getFullYear();
+      const m = t.getMonth() - b.getMonth();
+      if (m < 0 || (m === 0 && t.getDate() < b.getDate())) a--;
+      return a >= 0 ? a : "";
+    }
+
+    function recalcAbsent() {
+      const o = num($("a-open").value), p = num($("a-present").value);
+      $("a-absent").value = (o !== null && p !== null) ? Math.max(o - p, 0) : "";
+    }
+    $("a-open").addEventListener("input", recalcAbsent);
+    $("a-present").addEventListener("input", recalcAbsent);
+    $("d-dob").addEventListener("input", e => { $("d-age").value = ageFrom(e.target.value); });
+
+    // Clickable circles 1 to 5
+    function ratingButtons(name) {
+      const cur = Number(ratings.get(name));
+      return `<div class="rate"><span>${name}</span><div class="nums">` +
+        [1, 2, 3, 4, 5].map(n => `<button type="button" data-trait="${name}" data-val="${n}" class="${cur === n ? "on" : ""}">${n}</button>`).join("") +
+        `</div></div>`;
+    }
+    document.addEventListener("click", e => {
+      const b = e.target.closest(".rate button");
+      if (!b) return;
+      ratings.set(b.dataset.trait, Number(b.dataset.val));
+      b.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    });
+
+    function classDetailsValues() {
+      return {
+        class_teacher: $("k-teacher").value.trim() || null,
+        head_teacher: $("k-head").value.trim() || null,
+        term_ends: $("k-termends").value.trim() || null,
+        next_term_begins: $("k-nextterm").value.trim() || null,
+        next_term_fees: $("k-fees").value.trim() || null
+      };
+    }
+    function checkClassDetails() {
+      const d = classDetailsValues();
+      classDetailsComplete = Object.values(d).every(x => x !== null);
+      return classDetailsComplete;
+    }
+    CLASS_FIELDS.forEach(id => $(id).addEventListener("input", checkClassDetails));
+
+    async function loadClassDetails() {
+      const { data: info } = await db.from("class_term_settings").select("*")
+        .eq("class_id", Number(classSelect.value)).eq("term", termSelect.value).eq("session", sessionInput.value.trim()).maybeSingle();
+      $("k-teacher").value = v(info && info.class_teacher);
+      $("k-head").value = v(info && info.head_teacher);
+      $("k-termends").value = v(info && info.term_ends);
+      $("k-nextterm").value = v(info && info.next_term_begins);
+      $("k-fees").value = v(info && info.next_term_fees);
+      checkClassDetails();
+    }
+
+    async function loadLearners() {
+      const { data } = await db.from("students")
+        .select("id, full_name, admission_number, state_of_origin, lga, sex, date_of_birth, house")
+        .eq("class_id", Number(classSelect.value)).order("full_name");
+      learners = data || [];
+      $("learners").innerHTML = learners.map(s =>
+        `<button type="button" data-id="${s.id}">${s.full_name}</button>`).join("") || "<span>No learners in this class.</span>";
+      $("learner-panel").hidden = true;
+      currentId = null;
+      $("progress").textContent = learners.length ? `${learners.length} learners in this class. Select one to enter their details.` : "";
+    }
+
+    $("learners").addEventListener("click", e => {
+      const b = e.target.closest("button[data-id]");
+      if (b) openLearner(Number(b.dataset.id));
+    });
+
+    async function openLearner(id) {
+      currentId = id;
+      document.querySelectorAll("#learners button").forEach(b => b.classList.toggle("on", Number(b.dataset.id) === id));
+      const s = learners.find(x => x.id === id);
+      const term = termSelect.value, session = sessionInput.value.trim();
+
+      const { data: att } = await db.from("student_attendance").select("*").eq("student_id", id).eq("term", term).eq("session", session).maybeSingle();
+      const { data: traits } = await db.from("student_traits").select("trait, rating").eq("student_id", id).eq("term", term).eq("session", session);
+      const { data: summary } = await db.from("student_results_summary").select("*").eq("student_id", id).maybeSingle();
+
+      $("learner-title").textContent = s.full_name + " (" + s.admission_number + ")";
+      $("d-state").value = v(s.state_of_origin);
+      $("d-lga").value = v(s.lga);
+      $("d-sex").value = v(s.sex);
+      $("d-dob").value = v(s.date_of_birth);
+      $("d-age").value = ageFrom(s.date_of_birth);
+      $("d-house").value = v(s.house);
+      $("a-open").value = v(att && att.days_opened);
+      $("a-present").value = v(att && att.days_present);
+      recalcAbsent();
+      ratings = new Map((traits || []).map(t => [t.trait, t.rating]));
+      $("psy-traits").innerHTML = PSY.map(ratingButtons).join("");
+      $("aff-traits").innerHTML = AFF.map(ratingButtons).join("");
+      $("c-form").value = v(summary && summary.form_master_comment);
+      $("c-honours").value = v(summary && summary.honours);
+      $("c-cocurricular").value = v(summary && summary.co_curricular);
+      $("learner-panel").hidden = false;
+      say(checkClassDetails() ? "" : "Save the class details above before saving a learner.", checkClassDetails() ? "" : "err");
+    }
+
+    $("class-save-btn").addEventListener("click", async () => {
+      if (!checkClassDetails()) { say("Fill in every class detail before saving.", "err"); return; }
+      const { error } = await db.from("class_term_settings").upsert({
+        class_id: Number(classSelect.value), term: termSelect.value, session: sessionInput.value.trim(),
+        ...classDetailsValues()
+      });
+      if (error) { say("Class details not saved: " + error.message, "err"); return; }
+      say("Class details saved for the whole class.", "ok");
+    });
+
+    $("save-learner-btn").addEventListener("click", async () => {
+      if (!currentId) return;
+      if (!checkClassDetails()) { say("Fill in and save the class details first.", "err"); return; }
+      const term = termSelect.value, session = sessionInput.value.trim();
+      say("Saving...");
+
+      const { error: e0 } = await db.from("students").update({
+        state_of_origin: $("d-state").value.trim() || null,
+        lga: $("d-lga").value.trim() || null,
+        sex: $("d-sex").value || null,
+        date_of_birth: $("d-dob").value || null,
+        house: $("d-house").value.trim() || null
+      }).eq("id", currentId);
+      if (e0) { say("Details not saved: " + e0.message, "err"); return; }
+
+      const o = num($("a-open").value), p = num($("a-present").value);
+      const { error: e1 } = await db.from("student_attendance").upsert({
+        student_id: currentId, term, session,
+        days_opened: o, days_present: p,
+        days_absent: (o !== null && p !== null) ? Math.max(o - p, 0) : null
+      });
+      if (e1) { say("Attendance not saved: " + e1.message, "err"); return; }
+
+      const rows = [];
+      PSY.forEach(t => rows.push({ student_id: currentId, term, session, category: "psychomotor", trait: t, rating: ratings.get(t) ?? null }));
+      AFF.forEach(t => rows.push({ student_id: currentId, term, session, category: "affective", trait: t, rating: ratings.get(t) ?? null }));
+      const { error: e2 } = await db.from("student_traits").upsert(rows);
+      if (e2) { say("Ratings not saved: " + e2.message, "err"); return; }
+
+      const { error: e3 } = await db.from("student_results_summary").upsert({
+        student_id: currentId,
+        form_master_comment: $("c-form").value || null,
+        honours: $("c-honours").value || null,
+        co_curricular: $("c-cocurricular").value || null
+      });
+      if (e3) { say("Comments not saved: " + e3.message, "err"); return; }
+
+      await loadLearners();
+      document.querySelector(`#learners button[data-id="${currentId}"]`)?.classList.add("on");
+      say("Learner saved.", "ok");
+    });
+
+    classSelect.addEventListener("change", async () => { await loadClassDetails(); await loadLearners(); });
+    termSelect.addEventListener("change", async () => { await loadClassDetails(); if (currentId) openLearner(currentId); });
+    sessionInput.addEventListener("change", async () => { await loadClassDetails(); if (currentId) openLearner(currentId); });
+
+    $("signout").addEventListener("click", async () => { await db.auth.signOut(); location.href = "staff-login.html"; });
+
+    (async () => {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) { location.href = "staff-login.html"; return; }
+      const { data: profile } = await db.from("profiles").select("role").eq("id", session.user.id).single();
+      if (!profile || profile.role !== "teacher") { location.href = "staff-login.html"; return; }
+
+      const { data: rows, error } = await db.from("teacher_assignments")
+        .select("class_id, classes(name)").eq("teacher_id", session.user.id).eq("role", "class");
+      if (error) { say("Could not load your class: " + error.message, "err"); return; }
+      if (!rows || !rows.length) { say("You are not assigned as a class teacher. Ask the administrator.", "err"); return; }
+
+      classSelect.innerHTML = rows.map(r => `<option value="${r.class_id}">${r.classes.name}</option>`).join("");
+      await loadClassDetails();
+      await loadLearners();
+    })();
+  </script>
+</body>
+</html>
