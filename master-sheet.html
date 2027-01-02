@@ -22,8 +22,11 @@
     th,td{border:1px solid #b8dff2;padding:3px;text-align:center}
     th{background:#0f1b3d;color:#fff}
     th.subj{background:#1d6a9e}
-    td.name{text-align:left;position:sticky;left:0;background:#fff;font-weight:bold;min-width:160px;padding:4px 6px}
-    th.name{position:sticky;left:0;z-index:1}
+    td.name{text-align:left;position:sticky;left:0;background:#fff;font-weight:bold;min-width:180px;max-width:180px;white-space:normal;padding:4px 6px}
+    th.name{position:sticky;left:0;z-index:2;min-width:180px;max-width:180px}
+    td.adm,th.adm{position:sticky;left:180px;min-width:100px;text-align:left;padding:4px 6px}
+    td.adm{background:#fff}
+    th.adm{z-index:2}
     td input{width:52px;padding:4px;font-size:1em;text-align:center}
     td.tot{font-weight:bold;padding:4px 6px}
     td.pos{color:#1d6a9e;font-weight:bold;padding:4px 6px}
@@ -129,8 +132,8 @@
       const posMap = new Map((positions || []).map(p => [p.student_id + "-" + p.subject_id, p.subject_position]));
       const v = x => (x === null || x === undefined ? "" : x);
 
-      head1.innerHTML = `<tr><th class="name">Name</th>` +
-        subjects.map(s => `<th class="subj" colspan="5">${s.name}</th>`).join("") + `</tr><tr><th class="name"></th>` +
+      head1.innerHTML = `<tr><th class="name">Name</th><th class="adm">Admission No.</th>` +
+        subjects.map(s => `<th class="subj" colspan="5">${s.name}</th>`).join("") + `</tr><tr><th class="name"></th><th class="adm"></th>` +
         subjects.map(() => `<th>1st /20</th><th>2nd /20</th><th>Exam /60</th><th>Total /100</th><th>P</th>`).join("") + `</tr>`;
 
       tbody.innerHTML = (students || []).map(st => {
@@ -142,7 +145,7 @@
                  `<td><input type="number" min="0" max="60" step="0.5" class="e" data-key="${key}" value="${v(sc.examination)}"></td>` +
                  `<td class="tot">${v(sc.total)}</td><td class="pos">${v(posMap.get(key))}</td>`;
         }).join("");
-        return `<tr data-student="${st.id}" data-subject-ids="${subjects.map(s => s.id).join(",")}"><td class="name">${st.full_name}</td>${cells}</tr>`;
+        return `<tr data-student="${st.id}" data-subject-ids="${subjects.map(s => s.id).join(",")}"><td class="name">${st.full_name}</td><td class="adm">${v(st.admission_number)}</td>${cells}</tr>`;
       }).join("");
 
       sheet.hidden = !students || students.length === 0;

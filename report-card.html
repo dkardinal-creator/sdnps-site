@@ -20,9 +20,12 @@
     textarea{min-height:48px}
     button.go{background:#c9a227;color:#0f1b3d;border:none;font-weight:bold;cursor:pointer;padding:10px}
     button.save{background:#1d6a9e;color:#fff;border:none;font-weight:bold;cursor:pointer;padding:10px 18px;width:auto;margin-top:8px}
-    .traits{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
-    .traits label{grid-template-columns:1fr 70px;align-items:center;display:grid;gap:6px}
-    .traits select,.traits input{padding:4px}
+    .traits{display:grid;grid-template-columns:1fr;gap:8px 14px}
+    @media(min-width:640px){.traits{grid-template-columns:1fr 1fr}}
+    .rate{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.9em}
+    .rate .nums{display:flex;gap:6px;flex:0 0 auto}
+    .rate button{width:34px;height:34px;padding:0;border:1px solid #0f1b3d;border-radius:50%;background:#fff;color:#0f1b3d;font-weight:bold;cursor:pointer}
+    .rate button.on{background:#0f1b3d;color:#fff}
     #status{max-width:1000px;margin:10px auto;padding:0 14px;min-height:1.4em}
     .err{color:#9b1c1c}.ok{color:#1d6a9e}
     .print-btn{margin:0 auto 14px;display:block;padding:10px 18px;background:#1d6a9e;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer}
@@ -263,11 +266,20 @@
       return "";
     }
 
-    function ratingSelect(name, current) {
-      let opts = `<option value="">-</option>`;
-      for (let i = 1; i <= 5; i++) opts += `<option value="${i}" ${Number(current) === i ? "selected" : ""}>${i}</option>`;
-      return `<select data-trait="${name}">${opts}</select>`;
+    // Clickable circles 1 to 5 for the editor; the chosen one is filled in
+    let ratings = new Map();
+    function ratingButtons(name) {
+      const cur = Number(ratings.get(name));
+      return `<div class="rate"><span>${name}</span><div class="nums">` +
+        [1, 2, 3, 4, 5].map(n => `<button type="button" data-trait="${name}" data-val="${n}" class="${cur === n ? "on" : ""}">${n}</button>`).join("") +
+        `</div></div>`;
     }
+    document.addEventListener("click", e => {
+      const b = e.target.closest(".rate button");
+      if (!b) return;
+      ratings.set(b.dataset.trait, Number(b.dataset.val));
+      b.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    });
 
     // Each skill on one row with the numbers 1 to 5 in circles; the chosen rating is filled in
     function traitTable(items, traitMap) {
@@ -389,8 +401,9 @@
       document.getElementById("a-open").value = v(att && att.days_opened);
       document.getElementById("a-present").value = v(att && att.days_present);
       recalcAbsent();
-      document.getElementById("psy-traits").innerHTML = PSY.map(t => `<label>${t} ${ratingSelect(t, traitMap.get(t))}</label>`).join("");
-      document.getElementById("aff-traits").innerHTML = AFF.map(t => `<label>${t} ${ratingSelect(t, traitMap.get(t))}</label>`).join("");
+      ratings = new Map(traitMap);
+      document.getElementById("psy-traits").innerHTML = PSY.map(ratingButtons).join("");
+      document.getElementById("aff-traits").innerHTML = AFF.map(ratingButtons).join("");
       document.getElementById("c-honours").value = v(summary && summary.honours);
       document.getElementById("c-cocurricular").value = v(summary && summary.co_curricular);
       editor.hidden = false;
@@ -512,8 +525,8 @@
       if (e1) { say("Attendance not saved: " + e1.message, "err"); return; }
 
       const rows = [];
-      document.querySelectorAll("#psy-traits select").forEach(sel => rows.push({ student_id: studentId, term, session, category: "psychomotor", trait: sel.dataset.trait, rating: num(sel.value) }));
-      document.querySelectorAll("#aff-traits select").forEach(sel => rows.push({ student_id: studentId, term, session, category: "affective", trait: sel.dataset.trait, rating: num(sel.value) }));
+      PSY.forEach(t => rows.push({ student_id: studentId, term, session, category: "psychomotor", trait: t, rating: ratings.get(t) ?? null }));
+      AFF.forEach(t => rows.push({ student_id: studentId, term, session, category: "affective", trait: t, rating: ratings.get(t) ?? null }));
       const { error: e2 } = await db.from("student_traits").upsert(rows);
       if (e2) { say("Ratings not saved: " + e2.message, "err"); return; }
 
