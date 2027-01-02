@@ -380,6 +380,14 @@
 
       const { count: learners } = await db.from("students").select("id", { count: "exact", head: true }).eq("class_id", classId);
 
+      // Positions are calculated automatically from the totals (ties share a position)
+      const { data: termPos } = await db.from("class_term_positions").select("class_position")
+        .eq("student_id", studentId).eq("term", term).eq("session", session).maybeSingle();
+      const { data: yearPos } = await db.from("class_year_positions").select("cumulative_position")
+        .eq("student_id", studentId).eq("session", session).maybeSingle();
+      const termRank = termPos ? termPos.class_position : null;
+      const cumRank = yearPos ? yearPos.cumulative_position : null;
+
       const grouped = {};
       (classScores || []).forEach(s => { (grouped[s.subject_id] = grouped[s.subject_id] || []).push(Number(s.total || 0)); });
       const classAvg = new Map(Object.keys(grouped).map(k => {
@@ -477,13 +485,13 @@
       document.getElementById("r-avg").textContent = termAvg;
       document.getElementById("r-cumavg").textContent = cumAvg;
       document.getElementById("r-learners").textContent = v(learners);
-      document.getElementById("r-pos").textContent = v(summary && summary.class_position);
+      document.getElementById("r-pos").textContent = v(termRank);
       document.getElementById("r-outof").textContent = v(learners);
-      document.getElementById("r-cumpos").textContent = "";
+      document.getElementById("r-cumpos").textContent = v(cumRank);
 
       // Comments, auto-generated when none is saved
       const firstName = student.full_name.split(" ")[0];
-      const formText = (summary && summary.form_master_comment) || autoFormComment(summary && summary.class_position, learners, firstName);
+      const formText = (summary && summary.form_master_comment) || autoFormComment(termRank, learners, firstName);
       const principalText = (summary && summary.principal_comment) || autoPrincipalComment(Number(termAvg));
       if (!(summary && summary.form_master_comment)) document.getElementById("c-form").value = formText;
       if (!(summary && summary.principal_comment)) document.getElementById("c-principal").value = principalText;
