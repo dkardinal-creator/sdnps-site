@@ -92,6 +92,18 @@
     <button class="go" id="show-btn" style="margin-top:10px">Load Report Card</button>
   </section>
 
+  <section class="panel" id="class-panel">
+    <h3>Class Details (enter once for the whole class, for the selected term and session)</h3>
+    <div class="grid">
+      <label>Class Teacher's Name <input id="k-teacher"></label>
+      <label>Head Teacher's Name <input id="k-head"></label>
+      <label>Term ends <input id="k-termends"></label>
+      <label>Next term begins <input id="k-nextterm"></label>
+      <label>School fees next term <input id="k-fees"></label>
+    </div>
+    <button class="save" id="class-save-btn">Save Class Details</button>
+  </section>
+
   <section class="panel" id="editor" hidden>
     <h3>Student Details</h3>
     <div class="grid">
@@ -102,15 +114,6 @@
       </label>
       <label>Age <input type="number" id="d-age" min="1" max="30"></label>
       <label>House <input id="d-house"></label>
-    </div>
-
-    <h3>Class Details (filled once, applies to the whole class for this term)</h3>
-    <div class="grid">
-      <label>Class Teacher's Name <input id="k-teacher"></label>
-      <label>Head Teacher's Name <input id="k-head"></label>
-      <label>Term ends <input id="k-termends"></label>
-      <label>Next term begins <input id="k-nextterm"></label>
-      <label>School fees next term <input id="k-fees"></label>
     </div>
 
     <h3>Attendance</h3>
@@ -416,11 +419,6 @@
       document.getElementById("d-sex").value = v(student.sex);
       document.getElementById("d-age").value = v(student.age);
       document.getElementById("d-house").value = v(student.house);
-      document.getElementById("k-teacher").value = v(classInfo && classInfo.class_teacher);
-      document.getElementById("k-head").value = v(classInfo && classInfo.head_teacher);
-      document.getElementById("k-termends").value = v(classInfo && classInfo.term_ends);
-      document.getElementById("k-nextterm").value = v(classInfo && classInfo.next_term_begins);
-      document.getElementById("k-fees").value = v(classInfo && classInfo.next_term_fees);
       document.getElementById("a-open").value = v(att && att.days_opened);
       document.getElementById("a-present").value = v(att && att.days_present);
       recalcAbsent();
@@ -529,16 +527,6 @@
       }).eq("id", studentId);
       if (e0) { say("Student details not saved: " + e0.message, "err"); return; }
 
-      const { error: ek } = await db.from("class_term_settings").upsert({
-        class_id: classId, term, session,
-        class_teacher: document.getElementById("k-teacher").value.trim() || null,
-        head_teacher: document.getElementById("k-head").value.trim() || null,
-        term_ends: document.getElementById("k-termends").value.trim() || null,
-        next_term_begins: document.getElementById("k-nextterm").value.trim() || null,
-        next_term_fees: document.getElementById("k-fees").value.trim() || null
-      });
-      if (ek) { say("Class details not saved: " + ek.message, "err"); return; }
-
       const o = num(document.getElementById("a-open").value);
       const p = num(document.getElementById("a-present").value);
       const { error: e1 } = await db.from("student_attendance").upsert({
@@ -568,6 +556,42 @@
       document.getElementById("show-btn").click();
     });
 
+    // Class-wide details: loaded for the selected class, term and session, saved once for everyone in the class
+    async function loadClassDetails() {
+      const classId = Number(classSelect.value);
+      const term = termSelect.value;
+      const session = sessionInput.value.trim();
+      if (!classId || !session) return;
+      const { data: info } = await db.from("class_term_settings").select("*")
+        .eq("class_id", classId).eq("term", term).eq("session", session).maybeSingle();
+      document.getElementById("k-teacher").value = v(info && info.class_teacher);
+      document.getElementById("k-head").value = v(info && info.head_teacher);
+      document.getElementById("k-termends").value = v(info && info.term_ends);
+      document.getElementById("k-nextterm").value = v(info && info.next_term_begins);
+      document.getElementById("k-fees").value = v(info && info.next_term_fees);
+    }
+    classSelect.addEventListener("change", loadClassDetails);
+    termSelect.addEventListener("change", loadClassDetails);
+    sessionInput.addEventListener("change", loadClassDetails);
+
+    document.getElementById("class-save-btn").addEventListener("click", async () => {
+      const classId = Number(classSelect.value);
+      const term = termSelect.value;
+      const session = sessionInput.value.trim();
+      if (!classId) { say("Pick a class first.", "err"); return; }
+      say("Saving class details...");
+      const { error } = await db.from("class_term_settings").upsert({
+        class_id: classId, term, session,
+        class_teacher: document.getElementById("k-teacher").value.trim() || null,
+        head_teacher: document.getElementById("k-head").value.trim() || null,
+        term_ends: document.getElementById("k-termends").value.trim() || null,
+        next_term_begins: document.getElementById("k-nextterm").value.trim() || null,
+        next_term_fees: document.getElementById("k-fees").value.trim() || null
+      });
+      if (error) { say("Class details not saved: " + error.message, "err"); return; }
+      say("Class details saved for the whole class.", "ok");
+    });
+
     printBtn.addEventListener("click", () => window.print());
     document.getElementById("signout").addEventListener("click", async () => {
       await db.auth.signOut();
@@ -575,7 +599,10 @@
     });
 
     (async () => {
-      if (await requireAdmin()) await loadClasses();
+      if (await requireAdmin()) {
+        await loadClasses();
+        await loadClassDetails();
+      }
     })();
   </script>
 </body>
