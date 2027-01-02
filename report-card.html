@@ -352,7 +352,7 @@
 
     async function loadStudents() {
       const { data: students } = await db.from("students")
-        .select("id, full_name").eq("class_id", Number(classSelect.value)).order("full_name");
+        .select("id, full_name").eq("class_id", Number(classSelect.value)).order("surname").order("full_name");
       studentSelect.innerHTML = (students || []).map(s => `<option value="${s.id}">${s.full_name}</option>`).join("");
     }
     classSelect.addEventListener("change", loadStudents);
@@ -531,6 +531,14 @@
       document.getElementById("r-termends").textContent = v(classInfo && classInfo.term_ends);
       document.getElementById("r-nextterm").textContent = v(classInfo && classInfo.next_term_begins);
       document.getElementById("r-fees").textContent = v(classInfo && classInfo.next_term_fees);
+
+      // The report card is generated only once attendance has been entered
+      if (!att || att.days_opened == null || att.days_present == null) {
+        card.hidden = true;
+        printBtn.hidden = true;
+        say("Attendance must be entered before the report card can be generated. Fill it in above and save.", "err");
+        return;
+      }
 
       card.hidden = false;
       printBtn.hidden = false;

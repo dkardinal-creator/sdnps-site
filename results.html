@@ -121,7 +121,7 @@
       const session = sessionInput.value.trim();
 
       const { data: scores, error } = await db.from("scores")
-        .select("id, term, session, first_assessment, second_assessment, examination, total, cumulative_score, remark, student_id, subject_id, students!inner(id, full_name, admission_number, class_id), subjects(name)")
+        .select("id, term, session, first_assessment, second_assessment, examination, total, cumulative_score, remark, student_id, subject_id, students!inner(id, full_name, surname, admission_number, class_id), subjects(name)")
         .eq("students.class_id", classId)
         .eq("term", term)
         .eq("session", session);
@@ -136,7 +136,7 @@
         .select("student_id, class_position, remark");
       const sumMap = new Map((summaries || []).map(s => [s.student_id, s]));
 
-      scores.sort((a, b) => a.students.full_name.localeCompare(b.students.full_name) || a.subjects.name.localeCompare(b.subjects.name));
+      scores.sort((a, b) => (a.students.surname || "").localeCompare(b.students.surname || "") || a.students.full_name.localeCompare(b.students.full_name) || a.subjects.name.localeCompare(b.subjects.name));
 
       resultsBody.innerHTML = scores.map(sc => `
         <tr data-score="${sc.id}">
@@ -152,7 +152,7 @@
         </tr>`).join("");
 
       const students = [...new Map(scores.map(sc => [sc.students.id, sc.students])).values()]
-        .sort((a, b) => a.full_name.localeCompare(b.full_name));
+        .sort((a, b) => (a.surname || "").localeCompare(b.surname || "") || a.full_name.localeCompare(b.full_name));
       summaryBody.innerHTML = students.map(st => {
         const s = sumMap.get(st.id) || {};
         return `

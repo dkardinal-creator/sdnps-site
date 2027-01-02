@@ -115,7 +115,7 @@
       const { data: students } = await db.from("students")
         .select("id, full_name, admission_number")
         .eq("class_id", classId)
-        .order("full_name");
+        .order("surname").order("full_name");
 
       const { data: scores, error } = await db.from("scores")
         .select("student_id, subject_id, first_assessment, second_assessment, examination, total, students!inner(class_id)")
