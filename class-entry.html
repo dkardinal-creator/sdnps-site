@@ -80,6 +80,7 @@
       <div id="missing" class="err" style="margin-top:10px"></div>
       <button class="btn gold" id="submit-class-btn">Submit Class</button>
       <p class="hint" id="submitted-note"></p>
+      <p class="hint"><a href="add-learner.html" id="add-learner-link">Add a new learner to this class</a></p>
     </section>
 
     <section class="panel" id="learner-panel" hidden>
@@ -254,6 +255,7 @@
     $("submit-class-btn").addEventListener("click", submitClass);
 
     async function loadLearners() {
+      document.getElementById("add-learner-link").href = "add-learner.html?class=" + classSelect.value;
       const { data } = await db.from("students")
         .select("id, full_name, surname, first_name, other_name, admission_number, state_of_origin, lga, sex, date_of_birth, house")
         .eq("class_id", Number(classSelect.value)).order("surname").order("first_name").order("other_name");

@@ -28,8 +28,8 @@
   <header>
     <h1>St. Dominic's: Add Learner</h1>
     <div>
-      <a href="report-card.html">Report Cards</a>
-      <a href="master-sheet.html">Master Sheet</a>
+      <a href="report-card.html" id="report-link">Report Cards</a>
+      <a href="master-sheet.html" id="ms-link">Master Sheet</a>
       <button id="signout">Sign Out</button>
     </div>
   </header>
@@ -96,9 +96,27 @@
       const { data: { session } } = await db.auth.getSession();
       if (!session) { location.href = "staff-login.html"; return; }
       const { data: profile } = await db.from("profiles").select("role").eq("id", session.user.id).single();
-      if (!profile || profile.role !== "admin") { say("Only the administrator can add learners.", "err"); document.getElementById("form").hidden = true; return; }
-      const { data: classes } = await db.from("classes").select("id, name").order("id");
-      classSelect.innerHTML = (classes || []).map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      const isAdmin = profile && profile.role === "admin";
+      const isTeacher = profile && profile.role === "teacher";
+      if (!isAdmin && !isTeacher) { say("You do not have access to add learners.", "err"); document.getElementById("form").hidden = true; return; }
+
+      let classes = [];
+      if (isAdmin) {
+        const { data } = await db.from("classes").select("id, name").order("id");
+        classes = data || [];
+      } else {
+        // A class teacher can add learners only to their own class
+        document.getElementById("ms-link").hidden = true;
+        document.getElementById("report-link").textContent = "Class Entry";
+        document.getElementById("report-link").href = "class-entry.html";
+        const { data: rows } = await db.from("teacher_assignments").select("class_id, classes(name)")
+          .eq("teacher_id", session.user.id).eq("role", "class");
+        classes = (rows || []).map(r => ({ id: r.class_id, name: r.classes.name }));
+        if (!classes.length) { say("You are not assigned as a class teacher.", "err"); document.getElementById("form").hidden = true; return; }
+      }
+      classSelect.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      const pre = new URLSearchParams(location.search).get("class");
+      if (pre && classes.some(c => String(c.id) === pre)) classSelect.value = pre;
       await loadClassList();
     })();
   </script>
