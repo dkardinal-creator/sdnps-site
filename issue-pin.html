@@ -67,6 +67,7 @@
 
   async function loadStudents() {
     tbody.textContent = "";
+    if (!classSelect.value) { document.getElementById("students-table").hidden = true; return; }
     const classId = Number(classSelect.value);
     const { data, error } = await db.from("students")
       .select("id, full_name, admission_number").eq("class_id", classId)
@@ -110,13 +111,16 @@
       say("Only the admin can issue result PINs.", "err");
       return;
     }
-    const { data: classes } = await db.from("classes").select("id, name").order("id");
+    const { data: classes, error: classErr } = await db.from("classes").select("id, name").order("id");
+    if (classErr) { say("Could not load classes: " + classErr.message, "err"); return; }
+    const placeholder = document.createElement("option");
+    placeholder.value = ""; placeholder.textContent = "Choose a class";
+    classSelect.appendChild(placeholder);
     for (const c of classes || []) {
       const opt = document.createElement("option");
       opt.value = c.id; opt.textContent = c.name;
       classSelect.appendChild(opt);
     }
-    if (classSelect.options.length) loadStudents();
   })();
 </script>
 </body>
