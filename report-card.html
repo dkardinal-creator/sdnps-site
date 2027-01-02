@@ -286,7 +286,7 @@
       const head = `<tr><th style="text-align:left">SKILLS</th><th colspan="5">RATING</th></tr>`;
       const rows = items.map(t => {
         const r = Number(traitMap.get(t));
-        const cells = [1, 2, 3, 4, 5].map(n => `<td><span class="circ ${r === n ? "on" : ""}">${n}</span></td>`).join("");
+        const cells = [1, 2, 3, 4, 5].map(n => `<td><strong>${r === n ? n : ""}</strong></td>`).join("");
         return `<tr><td class="sub">${t}</td>${cells}</tr>`;
       }).join("");
       return head + rows;
