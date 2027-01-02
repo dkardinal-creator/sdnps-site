@@ -383,11 +383,11 @@
       // Positions are calculated automatically from the totals (ties share a position)
       const { data: termPos } = await db.from("class_term_positions").select("class_position")
         .eq("student_id", studentId).eq("term", term).eq("session", session).maybeSingle();
-      const { data: yearPos } = await db.from("class_year_positions").select("cumulative_position, terms_entered")
+      const { data: yearPos } = await db.from("class_year_positions").select("cumulative_position, class_min_terms")
         .eq("student_id", studentId).eq("session", session).maybeSingle();
       const termRank = termPos ? termPos.class_position : null;
-      // Cumulative position shows once this student has all three terms entered
-      const cumRank = (yearPos && yearPos.terms_entered >= 3) ? yearPos.cumulative_position : null;
+      // Cumulative position shows only once every student in the class has all three terms entered
+      const cumRank = (yearPos && yearPos.class_min_terms >= 3) ? yearPos.cumulative_position : null;
 
       const grouped = {};
       (classScores || []).forEach(s => { (grouped[s.subject_id] = grouped[s.subject_id] || []).push(Number(s.total || 0)); });
