@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Learner - St. Dominic's</title>
+  <style>
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef7fc;color:#111;font-size:14px}
+    header{background:#0f1b3d;color:#fff;padding:14px 20px;border-bottom:3px solid #c9a227;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+    header h1{margin:0;font-size:1.05em;font-weight:normal}
+    header a{color:#ffd166;text-decoration:none;margin-right:12px}
+    #signout{background:transparent;color:#fff;border:1px solid #c9a227;border-radius:6px;padding:6px 12px;cursor:pointer}
+    main{max-width:760px;margin:16px auto;padding:0 14px}
+    .panel{background:#fff;border:1px solid #b8dff2;border-radius:10px;padding:14px;margin-bottom:14px}
+    .panel h3{margin:2px 0 10px;color:#1d6a9e;font-weight:normal;border-bottom:1px solid #c9a227;padding-bottom:4px}
+    .grid{display:grid;gap:10px;grid-template-columns:1fr}
+    @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+    label{font-size:.85em;display:grid;gap:3px}
+    select,input,button{padding:8px;font-size:.95em;border:1px solid #b8dff2;border-radius:5px;width:100%;box-sizing:border-box;font-family:inherit}
+    .btn{background:#c9a227;color:#0f1b3d;border:none;font-weight:bold;cursor:pointer;padding:11px 18px;width:auto;border-radius:6px;margin-top:12px}
+    #status{max-width:760px;margin:10px auto;padding:0 14px;min-height:1.4em}
+    .err{color:#9b1c1c}.ok{color:#1d6a9e}
+    ul{margin:6px 0;padding-left:20px}
+    .hint{color:#555;font-size:.9em}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>St. Dominic's: Add Learner</h1>
+    <div>
+      <a href="report-card.html">Report Cards</a>
+      <a href="master-sheet.html">Master Sheet</a>
+      <button id="signout">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h3>New Learner</h3>
+      <p class="hint">Enter the surname first. Sex, date of birth, state, LGA and house are added later on the report card or class entry page.</p>
+      <form id="form" class="grid">
+        <label>Class <select id="class-select" required></select></label>
+        <label>Admission Number <input id="adm" required></label>
+        <label>Surname <input id="surname" required></label>
+        <label>First Name <input id="first" required></label>
+        <label>Other Name <input id="other"></label>
+        <div style="grid-column:1/-1"><button class="btn" type="submit">Add Learner</button></div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h3 id="list-title">Learners in this class</h3>
+      <ul id="list"></ul>
+    </section>
+  </main>
+  <p id="status"></p>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const db = supabase.createClient("https://tybtjdvdxguwpspowuqg.supabase.co", "sb_publishable_ZQxjJOyRzeNrUGw6qiv6qw_jTDi3cda");
+    const statusEl = document.getElementById("status");
+    const classSelect = document.getElementById("class-select");
+    const say = (t, c) => { statusEl.textContent = t; statusEl.className = c || ""; };
+
+    async function loadClassList() {
+      const id = Number(classSelect.value);
+      const { data } = await db.from("students").select("full_name, admission_number")
+        .eq("class_id", id).order("surname").order("first_name").order("other_name");
+      document.getElementById("list-title").textContent = "Learners in " + classSelect.options[classSelect.selectedIndex].text + " (" + (data || []).length + ")";
+      document.getElementById("list").innerHTML = (data || []).map(s => `<li>${s.full_name} (${s.admission_number})</li>`).join("") || "<li>No learners yet.</li>";
+    }
+    classSelect.addEventListener("change", loadClassList);
+
+    document.getElementById("form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const row = {
+        class_id: Number(classSelect.value),
+        admission_number: document.getElementById("adm").value.trim(),
+        surname: document.getElementById("surname").value.trim(),
+        first_name: document.getElementById("first").value.trim(),
+        other_name: document.getElementById("other").value.trim() || null
+      };
+      if (!row.admission_number || !row.surname || !row.first_name) { say("Admission number, surname and first name are required.", "err"); return; }
+      say("Saving...");
+      const { error } = await db.from("students").insert(row);
+      if (error) { say("Not added: " + error.message, "err"); return; }
+      say(`${row.surname} ${row.first_name} added.`, "ok");
+      document.getElementById("form").reset();
+      document.getElementById("adm").focus();
+      await loadClassList();
+    });
+
+    document.getElementById("signout").addEventListener("click", async () => { await db.auth.signOut(); location.href = "staff-login.html"; });
+
+    (async () => {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) { location.href = "staff-login.html"; return; }
+      const { data: profile } = await db.from("profiles").select("role").eq("id", session.user.id).single();
+      if (!profile || profile.role !== "admin") { say("Only the administrator can add learners.", "err"); document.getElementById("form").hidden = true; return; }
+      const { data: classes } = await db.from("classes").select("id, name").order("id");
+      classSelect.innerHTML = (classes || []).map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      await loadClassList();
+    })();
+  </script>
+</body>
+</html>
